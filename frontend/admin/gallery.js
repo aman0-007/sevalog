@@ -1,5 +1,5 @@
 // Gallery posts: photo, category and short text. Shown to everyone on the Seva Hub page.
-const { esc, jsArg } = Utils;
+const { esc } = Utils;
 const PAGE_SIZE = 12;
 const MAX_IMAGE_SIDE = 1280;
 let galleryPage = 1;
@@ -56,7 +56,7 @@ async function loadGallery(page = galleryPage) {
                     <div class="impact-badges">
                         <div class="impact-item"><i data-lucide="users"></i> ${esc(post.people_reached)} Reached</div>
                         <div class="impact-item"><i data-lucide="tag"></i> ${esc(post.category)}</div>
-                        <button type="button" class="icon-btn" onclick="deletePost(${jsArg(post.post_id)}, ${jsArg(post.title)})" aria-label="Delete ${esc(post.title)}"><i data-lucide="trash-2"></i></button>
+                        <button type="button" class="icon-btn" data-click="deletePost" data-args="${Utils.args(post.post_id, post.title)}" aria-label="Delete ${esc(post.title)}"><i data-lucide="trash-2"></i></button>
                     </div>
                 </div>
             </div>`).join('');
@@ -68,12 +68,12 @@ async function loadGallery(page = galleryPage) {
 }
 
 window.deletePost = async (id, title) => {
-    if (!confirm(`Delete "${title}" from the gallery?`)) return;
+    if (!await Dialog.confirm(`Delete "${title}" from the gallery?`, { okLabel: 'Delete', danger: true })) return;
     try {
         await ApiClient.request(`/admin/gallery/${id}`, 'DELETE');
         loadGallery();
     } catch (error) {
-        alert(`Failed to delete the post: ${error.message}`);
+        Dialog.alert(`Failed to delete the post: ${error.message}`);
     }
 };
 
@@ -81,7 +81,7 @@ document.getElementById('activityForm').addEventListener('submit', async (e) => 
     e.preventDefault();
     const button = document.getElementById('submit-btn');
     const file = document.getElementById('file-input').files[0];
-    if (!file) return alert('Please choose a photo.');
+    if (!file) return Dialog.alert('Please choose a photo.');
 
     button.innerText = 'Publishing...';
     button.disabled = true;
@@ -96,11 +96,18 @@ document.getElementById('activityForm').addEventListener('submit', async (e) => 
         window.closeModal();
         loadGallery(1);
     } catch (error) {
-        alert(`Failed to publish the post: ${error.message}`);
+        Dialog.alert(`Failed to publish the post: ${error.message}`);
     } finally {
         button.innerText = 'Publish Post';
         button.disabled = false;
     }
 });
 
-document.addEventListener('DOMContentLoaded', () => ApiClient.getToken() && loadGallery());
+document.addEventListener('DOMContentLoaded', () => ApiClient.isSignedIn() && loadGallery());
+
+window.chooseFile = () => document.getElementById('file-input').click();
+
+// Called from the HTML (see js/ui.js)
+Actions.allow(
+    'chooseFile', 'closeModal', 'deletePost', 'openModal', 'previewImage',
+);

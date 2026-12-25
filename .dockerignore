@@ -11,3 +11,4 @@ Makefile
 *.md
 eslint.config.js
 playwright.config.js
+scripts

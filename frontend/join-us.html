@@ -3,12 +3,14 @@
 
 <head>
     <meta charset="UTF-8">
+    <!-- Same rule as in server/app.js, for web servers that do not send it -->
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'self'">
     <meta name="viewport"
         content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Join the Mission | SevaLog</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <script src="https://unpkg.com/lucide@1.96.0/dist/umd/lucide.min.js" integrity="sha384-pCpzBAhbUvzob+JhWwO2IDuVvjbxosYZPe/7lSsOKZkaFA1ZrCfu4oSgZrj69AXt" crossorigin="anonymous"></script>
+    <script src="/assets/vendor/lucide.min.js"></script>
     <link rel="stylesheet" href="public-layout.css">
     <link rel="stylesheet" href="join-us.css">
 
@@ -259,6 +261,9 @@
                         </div>
                     </div>
 
+                    <p style="font-size: 13px; line-height: 1.6; color: var(--text-muted); margin-bottom: 16px;">
+                        We use these details to organise events and to help you in an emergency. Read <a href="privacy.html" target="_blank" style="color: var(--accent-primary); font-weight: 700;">how we handle your data</a>. If you are under 18, please register together with a parent or guardian.
+                    </p>
                     <button type="submit" class="btn btn-primary auth-btn">Create Profile</button>
 
                     <div class="mobile-login-hint">
@@ -269,10 +274,11 @@
         </div>
     </div>
 
-    <script src="public-main.js"></script>
     <script src="../js/config.js"></script>
     <script src="../js/utils.js"></script>
+    <script src="../js/ui.js"></script>
     <script src="../js/api.js"></script>
+    <script src="public-main.js"></script>
     <script src="../js/auth.js"></script>
     <script src="../js/pwa.js"></script>
 </body>

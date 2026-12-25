@@ -73,7 +73,7 @@ const Certificate = (() => {
             link.click();
         } catch (error) {
             console.error('Certificate image failed:', error);
-            alert('The image could not be created. Please try again.');
+            Dialog.alert('The image could not be created. Please try again.');
         } finally {
             button.innerHTML = label;
             button.disabled = false;

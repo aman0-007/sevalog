@@ -3,6 +3,8 @@
 
 <head>
     <meta charset="UTF-8">
+    <!-- Same rule as in server/app.js, for web servers that do not send it -->
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'self'">
     <meta name="viewport"
         content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Verify Certificate | SevaLog Credential Registry</title>
@@ -11,7 +13,7 @@
         rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap"
         rel="stylesheet">
-    <script src="https://unpkg.com/lucide@1.96.0/dist/umd/lucide.min.js" integrity="sha384-pCpzBAhbUvzob+JhWwO2IDuVvjbxosYZPe/7lSsOKZkaFA1ZrCfu4oSgZrj69AXt" crossorigin="anonymous"></script>
+    <script src="/assets/vendor/lucide.min.js"></script>
 
     <link rel="stylesheet" href="public-layout.css">
     <link rel="stylesheet" href="volunteer/documents.css">
@@ -59,11 +61,11 @@
         <section class="verify-hero">
             <div class="verify-badge">
                 <i data-lucide="shield-check" style="width: 16px; height: 16px;"></i>
-                Tamper-Evident Credential Registry
+                Certificate Registry
             </div>
             <h1 class="verify-title">Verify Official <span class="text-gradient">Seva Credentials</span></h1>
             <p class="verify-desc">
-                Instant cryptographic and registry validation for educational institutions, corporate HR, recruiters, and volunteer coordinators to verify authentic service certificates.
+                Colleges, employers and coordinators can check here whether a certificate was really issued by us. The details below come straight from our records.
             </p>
 
             <!-- Search Form -->
@@ -107,7 +109,7 @@
                             <i data-lucide="clock" style="width: 22px; height: 22px;"></i>
                         </div>
                         <h3 class="intro-card-title">Accredited Service Hours</h3>
-                        <p class="intro-card-text">Hours logged are mathematically audited through QR-driven check-in and checkout timestamps at sanctioned community service events.</p>
+                        <p class="intro-card-text">Hours are calculated from the QR check-in and checkout timestamps at sanctioned community service events.</p>
                     </div>
 
                     <div class="verify-intro-card">
@@ -124,7 +126,7 @@
             <div id="verify-loading" class="verify-loading-card" style="display: none;">
                 <i data-lucide="loader-2" class="spin-slow" style="width: 48px; height: 48px; color: var(--accent-primary); margin-bottom: 16px;"></i>
                 <h3 style="font-size: 18px; font-weight: 700; color: var(--text-main); margin-bottom: 6px;">Querying SevaLog Registry...</h3>
-                <p style="color: var(--text-muted); font-size: 14px;">Validating cryptographic checksum and event attendance audit records.</p>
+                <p style="color: var(--text-muted); font-size: 14px;">Looking up the certificate in our records.</p>
             </div>
 
             <!-- 3. Success Result View -->
@@ -254,16 +256,17 @@
         <div class="footer-bottom">
             <div>&copy; 2026 SevaLog Initiative. All rights reserved.</div>
             <div style="display: flex; gap: 20px;">
-                <span>Registry Status: <span style="color: #10B981;">● Online</span></span>
+                <a href="/frontend/privacy.html" style="color: inherit;">Privacy</a>
             </div>
         </div>
     </footer>
 
     <!-- Scripts -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="/assets/vendor/qrcode.min.js"></script>
+    <script src="/assets/vendor/html2canvas.min.js"></script>
     <script src="../js/config.js"></script>
     <script src="../js/utils.js"></script>
+    <script src="../js/ui.js"></script>
     <script src="../js/api.js"></script>
     <script src="public-main.js"></script>
     <script src="../js/certificate.js"></script>

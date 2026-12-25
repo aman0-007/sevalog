@@ -3,6 +3,8 @@
 <head>
     <base href="/">
     <meta charset="UTF-8">
+    <!-- Same rule as in server/app.js, for web servers that do not send it -->
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SevaLog | Empowering Communities</title>
     <meta name="description" content="NGO management and volunteer tracking platform empowering communities through action, event coordination, and service hour logging.">
@@ -12,58 +14,10 @@
     <!-- ========================================== -->
     <!-- SPA SUBROUTE FALLBACK DISPATCHER & AUTH    -->
     <!-- ========================================== -->
-    <script>
-        (function() {
-            const path = window.location.pathname;
-            const href = window.location.href;
-
-            // Handle clean URL reset-password paths (e.g. when Nginx falls back to index.html)
-            if (path.includes('/reset-password') || path.includes('/reset_password')) {
-                const uuidMatch = href.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
-                const jwtMatch = href.match(/eyJ[a-zA-Z0-9_-]+\.eyJ[a-zA-Z0-9_-]+\.[a-zA-Z0-9_.-]+/);
-                let target = '/frontend/reset-password.html';
-                const parts = [];
-                if (uuidMatch) parts.push('userId=' + encodeURIComponent(uuidMatch[0]));
-                if (jwtMatch) parts.push('token=' + encodeURIComponent(jwtMatch[0]));
-                if (parts.length > 0) {
-                    target += '?' + parts.join('&');
-                } else if (window.location.search) {
-                    target += window.location.search;
-                }
-                if (window.location.hash) target += window.location.hash;
-                window.location.replace(target);
-                return;
-            }
-
-            if (path.includes('/forgot-password') || path.includes('/forgot_password')) {
-                window.location.replace('/frontend/forgot-password.html' + (window.location.search || ''));
-                return;
-            }
-
-            if (path.includes('/verify')) {
-                window.location.replace('/frontend/verify.html' + (window.location.search || ''));
-                return;
-            }
-
-            // Standard logged-in user dashboard redirect
-            const token = localStorage.getItem('samithi_token');
-            const userStr = localStorage.getItem('samithi_user');
-            
-            if (token && userStr) {
-                try {
-                    const user = JSON.parse(userStr);
-                    const dest = user.role === 'admin' ? '/frontend/admin/admin.html' : '/frontend/volunteer/dashboard.html';
-                    window.location.replace(dest);
-                } catch (e) {
-                    localStorage.removeItem('samithi_token');
-                    localStorage.removeItem('samithi_user');
-                }
-            }
-        })();
-    </script>
+    <script src="/js/start.js"></script>
 
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@1.96.0/dist/umd/lucide.min.js" integrity="sha384-pCpzBAhbUvzob+JhWwO2IDuVvjbxosYZPe/7lSsOKZkaFA1ZrCfu4oSgZrj69AXt" crossorigin="anonymous"></script>
+    <script src="/assets/vendor/lucide.min.js"></script>
     
     <link rel="stylesheet" href="/frontend/public-layout.css">
     <link rel="stylesheet" href="/frontend/index.css">
@@ -270,15 +224,16 @@
         <div class="footer-bottom">
             <div>&copy; 2026 SevaLog Initiative. All rights reserved.</div>
             <div style="display: flex; gap: 20px;">
-                <span>System Status: <span style="color: #10B981;">● Online</span></span>
+                <a href="/frontend/privacy.html" style="color: inherit;">Privacy</a>
             </div>
         </div>
     </footer>
 
-    <script src="/frontend/public-main.js"></script>
     <script src="/js/config.js"></script>
     <script src="/js/utils.js"></script>
+    <script src="/js/ui.js"></script>
     <script src="/js/api.js"></script>
+    <script src="/frontend/public-main.js"></script>
     <script src="/js/home.js"></script>
     <script src="/js/pwa.js"></script>
 </body>

@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // ==========================================
     // 1. Initial Authentication Check
     // ==========================================
-    if (!ApiClient.getToken()) return; // auth.js redirects
+    if (!ApiClient.isSignedIn()) return; // auth.js redirects
 
     loadDashboardStats();
     loadUpcomingEvents();
@@ -237,3 +237,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (typeof lucide !== 'undefined') lucide.createIcons();
 });
+
+// Called from the HTML (see js/ui.js)
+Actions.allow(
+    'closeDetailsModal',
+);

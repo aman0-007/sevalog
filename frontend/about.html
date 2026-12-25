@@ -3,12 +3,14 @@
 
 <head>
     <meta charset="UTF-8">
+    <!-- Same rule as in server/app.js, for web servers that do not send it -->
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Our Mission | SevaLog</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <script src="https://unpkg.com/lucide@1.96.0/dist/umd/lucide.min.js" integrity="sha384-pCpzBAhbUvzob+JhWwO2IDuVvjbxosYZPe/7lSsOKZkaFA1ZrCfu4oSgZrj69AXt" crossorigin="anonymous"></script>
+    <script src="/assets/vendor/lucide.min.js"></script>
 
     <link rel="stylesheet" href="public-layout.css">
     <link rel="stylesheet" href="about.css">
@@ -226,11 +228,15 @@
         <div class="footer-bottom">
             <div>&copy; 2026 SevaLog Initiative. All rights reserved.</div>
             <div style="display: flex; gap: 20px;">
-                <span>System Status: <span style="color: #10B981;">● Online</span></span>
+                <a href="/frontend/privacy.html" style="color: inherit;">Privacy</a>
             </div>
         </div>
     </footer>
 
+    <script src="../js/config.js"></script>
+    <script src="../js/utils.js"></script>
+    <script src="../js/ui.js"></script>
+    <script src="../js/api.js"></script>
     <script src="public-main.js"></script>
     <script src="about.js"></script>
     <script src="../js/pwa.js"></script>

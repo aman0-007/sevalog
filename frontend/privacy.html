@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <!-- Same rule as in server/app.js, for web servers that do not send it -->
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'self'">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Privacy | SevaLog</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="/assets/vendor/lucide.min.js"></script>
+    <link rel="stylesheet" href="/frontend/public-layout.css">
+    <link rel="stylesheet" href="/frontend/privacy.css">
+
+    <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/manifest.json">
+
+    <!-- iOS Support -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="SevaLog">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+
+    <!-- Theme Color for Browser Chrome -->
+    <meta name="theme-color" content="#3B82F6">
+</head>
+
+<body>
+    <main class="privacy">
+        <a href="/index.html" class="privacy-home"><i data-lucide="arrow-left"></i> SevaLog</a>
+        <h1>How we handle your data</h1>
+        <p>SevaLog is used by Sri Sathya Sai Seva Organisations, Chembur Samithi, to organise volunteer events. This page explains what we store and who can see it.</p>
+
+        <h2>What we store</h2>
+        <ul>
+            <li><strong>Your account:</strong> name, email address, phone number and a password. The password is stored only in a form that cannot be read back.</li>
+            <li><strong>Your profile, as far as you fill it in:</strong> birth date, gender, address, education, profession, skills, languages and interests.</li>
+            <li><strong>For emergencies:</strong> blood group, medical conditions and an emergency contact.</li>
+            <li><strong>Your service:</strong> events and tasks you joined, check-in and check-out times, hours, remarks and certificates.</li>
+        </ul>
+
+        <h2>Who can see it</h2>
+        <ul>
+            <li><strong>Full admins</strong> see your whole profile.</li>
+            <li><strong>Coordinators</strong> see your name, contact details, background, skills and service. They do not see your birth date, gender, street address, blood group, medical details or emergency contact.</li>
+            <li><strong>Signed-in volunteers</strong> see your first name, the first letter of your last name, your hours and your achievements.</li>
+            <li><strong>Anyone who has the ID or QR code of one of your certificates</strong> sees your full name, the event, the hours and the date.</li>
+        </ul>
+
+        <h2>Cookies and other services</h2>
+        <ul>
+            <li>We use one cookie, to keep you signed in. Your browser also remembers your name, email address and light or dark mode. There is no advertising or visitor tracking.</li>
+            <li>Fonts and maps come from Google, and some pictures from Unsplash. These companies see your internet address when a page loads them.</li>
+        </ul>
+
+        <h2>Volunteers under 18</h2>
+        <p>Please register together with a parent or guardian.</p>
+
+        <h2>Your choices</h2>
+        <p>You can view and change your profile in the account settings, and clear every optional field. To correct your email address or phone number, to get a copy of your data, or to have your account deleted, please speak to a coordinator at any event.</p>
+    </main>
+
+    <script src="/js/config.js"></script>
+    <script src="/js/utils.js"></script>
+    <script src="/js/ui.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="/frontend/public-main.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/pwa.js"></script>
+</body>
+
+</html>

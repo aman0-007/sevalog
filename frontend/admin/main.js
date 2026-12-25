@@ -104,7 +104,7 @@ function syncAdminProfile() {
         const initial = fName.charAt(0).toUpperCase() || 'M';
         const rawRole = (user.role || 'admin').toLowerCase();
         const roleBadge = rawRole === 'admin' ? 'Admin' : (rawRole.charAt(0).toUpperCase() + rawRole.slice(1));
-        const fullRole = rawRole === 'admin' ? 'System Administrator' : roleBadge;
+        const fullRole = user.adminLevel === 'coordinator' ? 'Coordinator' : 'Full Admin';
         const email = user.email || 'admin@sevalog.in';
 
         // Header Elements (Initial circle button)
@@ -147,13 +147,11 @@ document.addEventListener('click', (e) => {
     if (logoutBtn) {
         e.preventDefault();
         closeAdminModal();
-        if (typeof ApiClient !== 'undefined' && ApiClient.clearSession) {
-            ApiClient.clearSession();
-        } else {
-            localStorage.removeItem('samithi_token');
-            localStorage.removeItem('samithi_user');
-            const prefix = window.location.pathname.includes('/admin/') ? '../' : '';
-            window.location.replace(prefix + 'login.html');
-        }
+        ApiClient.logout();
     }
 });
+
+// Called from the HTML (see js/ui.js)
+Actions.allow(
+    'closeAdminModal', 'handleAdminOverlayClick', 'openAdminModal', 'toggleTheme',
+);

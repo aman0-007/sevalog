@@ -1,12 +1,12 @@
 // Offline support. Pages and assets come from the network first and fall back to
 // the last copy. API answers are personal and are never stored.
-const CACHE_NAME = 'sevalog-v19';
+const CACHE_NAME = 'sevalog-v20';
 const OFFLINE_PAGE = '/offline.html';
 const APP_SHELL = [
     '/index.html', OFFLINE_PAGE, '/frontend/login.html', '/frontend/public-layout.css', '/frontend/login.css',
-    '/frontend/public-main.js', '/js/config.js', '/js/utils.js', '/js/api.js', '/js/auth.js', '/js/pwa.js', '/assets/icon.svg',
+    '/frontend/public-main.js', '/js/config.js', '/js/utils.js', '/js/ui.js', '/js/api.js', '/js/auth.js', '/js/pwa.js', '/assets/icon.svg', '/assets/vendor/lucide.min.js',
 ];
-const CDN_HOSTS = ['unpkg.com', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', (event) => {
     self.skipWaiting();
@@ -27,7 +27,7 @@ self.addEventListener('activate', (event) => {
 function isCacheable(url, request) {
     if (request.headers.has('Authorization')) return false;
     if (url.origin === self.location.origin) return !url.pathname.startsWith('/api/');
-    return CDN_HOSTS.includes(url.hostname);
+    return FONT_HOSTS.includes(url.hostname);
 }
 
 self.addEventListener('fetch', (event) => {

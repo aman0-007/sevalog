@@ -1,0 +1,6 @@
+.privacy { max-width: 720px; margin: 0 auto; padding: 40px 20px 80px; line-height: 1.7; color: var(--text-main); }
+.privacy h1 { font-size: 32px; line-height: 1.25; margin: 24px 0 16px; }
+.privacy h2 { font-size: 19px; margin: 32px 0 8px; }
+.privacy ul { padding-left: 20px; }
+.privacy li { margin-bottom: 8px; }
+.privacy-home { display: inline-flex; align-items: center; gap: 8px; color: var(--accent-primary); font-weight: 700; text-decoration: none; }

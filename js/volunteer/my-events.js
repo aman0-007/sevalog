@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     // 2. Initialize Auth Check
-    if (!ApiClient.getToken()) return; // auth.js redirects
+    if (!ApiClient.isSignedIn()) return; // auth.js redirects
 
     loadAllEvents();
 
@@ -129,7 +129,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 return;
             }
             
-            if (action === 'withdraw' && !confirm("Are you sure you want to withdraw from this event?")) return;
+            if (action === 'withdraw' && !await Dialog.confirm("Are you sure you want to withdraw from this event?", { okLabel: 'Withdraw', danger: true })) return;
 
             const label = actionBtn.innerText;
             actionBtn.disabled = true;
@@ -382,3 +382,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (readerDiv) readerDiv.innerHTML = ''; 
     };
 });
+
+// Called from the HTML (see js/ui.js)
+Actions.allow(
+    'closeDetailsModal', 'closeScannerModal',
+);

@@ -15,11 +15,11 @@ test('esc makes text harmless and keeps falsy values readable', () => {
     assert.equal(Utils.esc(null), '');
 });
 
-test('jsArg survives quotes, backslashes and tags inside an inline handler', () => {
-    for (const title of [`It's "fun"`, `\\'); alert(1); //`, ATTACK, 'a\nb']) {
-        const dom = new JSDOM(`<button onclick="window.got = ${Utils.jsArg(title)}"></button>`, { runScripts: 'dangerously' });
-        dom.window.document.querySelector('button').click();
-        assert.equal(dom.window.got, title);
+test('action arguments survive quotes, backslashes and tags', () => {
+    for (const title of [`It's "fun"`, `\\'); alert(1); //`, ATTACK, 'a\nb', '']) {
+        const dom = new JSDOM(`<button data-args="${Utils.args(title, 2, null)}"></button>`);
+        assert.deepEqual(JSON.parse(dom.window.document.querySelector('button').dataset.args), [title, 2, '']);
+        assert.equal(dom.window.document.querySelectorAll('*').length, 4, 'no extra elements');
     }
 });
 

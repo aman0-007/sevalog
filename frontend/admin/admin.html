@@ -2,17 +2,15 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <!-- Same rule as in server/app.js, for web servers that do not send it -->
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Seva Admin Dashboard</title>
     <link rel="stylesheet" href="layout.css">
     <link rel="stylesheet" href="dashboard.css">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@1.96.0/dist/umd/lucide.min.js" integrity="sha384-pCpzBAhbUvzob+JhWwO2IDuVvjbxosYZPe/7lSsOKZkaFA1ZrCfu4oSgZrj69AXt" crossorigin="anonymous"></script>
-    <script>
-        if (localStorage.getItem('theme') === 'dark' || (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            document.documentElement.setAttribute('data-theme', 'dark');
-        }
-    </script>
+    <script src="/assets/vendor/lucide.min.js"></script>
+    <script src="/js/theme.js"></script>
 
     <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
     <!-- PWA Manifest -->
@@ -40,7 +38,7 @@
             </div>
             
             <div class="header-right">
-                <button class="header-admin-btn" id="admin-profile-btn" onclick="openAdminModal()" title="Admin Profile" aria-label="Open Admin Profile">
+                <button class="header-admin-btn" id="admin-profile-btn" data-click="openAdminModal" title="Admin Profile" aria-label="Open Admin Profile">
                     <div class="header-admin-avatar" id="header-user-avatar">M</div>
                 </button>
             </div>
@@ -116,10 +114,10 @@
     </nav>
 
     <!-- ADMIN PROFILE BOTTOM SHEET MODAL -->
-    <div id="admin-modal-overlay" class="admin-sheet-overlay" onclick="handleAdminOverlayClick(event)">
+    <div id="admin-modal-overlay" class="admin-sheet-overlay" data-click="handleAdminOverlayClick" data-args='["$event"]'>
         <div class="admin-sheet-container" role="dialog" aria-modal="true" aria-labelledby="admin-sheet-title">
             <!-- Drag Handle -->
-            <div class="sheet-handle-bar" onclick="closeAdminModal()">
+            <div class="sheet-handle-bar" data-click="closeAdminModal">
                 <div class="sheet-drag-pill"></div>
             </div>
 
@@ -129,7 +127,7 @@
                     <h2 id="admin-sheet-title">Admin Profile</h2>
                     <p>Manage appearance and session</p>
                 </div>
-                <button class="sheet-close-btn" onclick="closeAdminModal()" aria-label="Close Profile Modal">
+                <button class="sheet-close-btn" data-click="closeAdminModal" aria-label="Close Profile Modal">
                     <i data-lucide="x"></i>
                 </button>
             </div>
@@ -180,7 +178,7 @@
                 <!-- Theme Toggle Row -->
                 <div class="admin-preferences-section">
                     <h4 class="sheet-section-title">Preferences</h4>
-                    <div class="theme-switch-row" onclick="toggleTheme()" style="cursor: pointer;">
+                    <div class="theme-switch-row" data-click="toggleTheme" style="cursor: pointer;">
                         <div class="theme-switch-info">
                             <div class="theme-switch-icon">
                                 <i data-lucide="moon" id="modal-theme-icon-moon"></i>
@@ -211,10 +209,11 @@
     <!-- Custom JS -->
     <script src="../../js/config.js"></script>
     <script src="../../js/utils.js"></script>
+    <script src="../../js/ui.js"></script>
     <script src="../../js/api.js"></script>
     <script src="../../js/auth.js"></script>
-    <script src="../../js/admin/dashboard.js"></script>
     <script src="main.js"></script>
+    <script src="../../js/admin/dashboard.js"></script>
     <script src="../../js/pwa.js"></script>
 </body>
 </html>

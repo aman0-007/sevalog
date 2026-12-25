@@ -2,10 +2,12 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <!-- Same rule as in server/app.js, for web servers that do not send it -->
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>My Tasks | SevaLog</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@1.96.0/dist/umd/lucide.min.js" integrity="sha384-pCpzBAhbUvzob+JhWwO2IDuVvjbxosYZPe/7lSsOKZkaFA1ZrCfu4oSgZrj69AXt" crossorigin="anonymous"></script>
+    <script src="/assets/vendor/lucide.min.js"></script>
     
         <link rel="stylesheet" href="../public-layout.css">
         <link rel="stylesheet" href="volunteer-layout.css">
@@ -38,7 +40,7 @@
             <div class="header-right">
                 <span id="welcome-text" style="display:none;"></span>
                 <span id="user-name-top" style="display:none;"></span>
-                <button class="header-admin-btn" id="volunteer-profile-btn" onclick="openAdminModal()" title="Volunteer Profile" aria-label="Open Volunteer Profile">
+                <button class="header-admin-btn" id="volunteer-profile-btn" data-click="openAdminModal" title="Volunteer Profile" aria-label="Open Volunteer Profile">
                     <div class="header-admin-avatar" id="header-user-avatar"><span id="user-initial">V</span></div>
                 </button>
             </div>
@@ -97,7 +99,7 @@
                     <h2 id="modal-task-title" style="font-size: 20px; font-weight: 700; line-height: 1.3; color: var(--text-main);">Loading...</h2>
                     <div id="modal-task-event" style="font-size: 13px; color: var(--accent-primary); font-weight: 600; display: flex; align-items: center; gap: 6px;"></div>
                 </div>
-                <button class="icon-btn sheet-close-btn" onclick="closeTaskModal()" aria-label="Close" style="border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-muted);"><i data-lucide="x"></i></button>
+                <button class="icon-btn sheet-close-btn" data-click="closeTaskModal" aria-label="Close" style="border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-muted);"><i data-lucide="x"></i></button>
             </div>
 
             <!-- Modal Body -->
@@ -160,10 +162,10 @@
     </nav>
 
     <!-- VOLUNTEER PROFILE BOTTOM SHEET MODAL (MATCHING ADMIN SIDE) -->
-    <div id="admin-modal-overlay" class="admin-sheet-overlay" onclick="handleAdminOverlayClick(event)">
+    <div id="admin-modal-overlay" class="admin-sheet-overlay" data-click="handleAdminOverlayClick" data-args='["$event"]'>
         <div class="admin-sheet-container" role="dialog" aria-modal="true" aria-labelledby="admin-sheet-title">
             <!-- Drag Handle -->
-            <div class="sheet-handle-bar" onclick="closeAdminModal()">
+            <div class="sheet-handle-bar" data-click="closeAdminModal">
                 <div class="sheet-drag-pill"></div>
             </div>
 
@@ -173,7 +175,7 @@
                     <h2 id="admin-sheet-title">Volunteer Profile</h2>
                     <p>Manage appearance and session</p>
                 </div>
-                <button class="sheet-close-btn" onclick="closeAdminModal()" aria-label="Close Profile Modal">
+                <button class="sheet-close-btn" data-click="closeAdminModal" aria-label="Close Profile Modal">
                     <i data-lucide="x"></i>
                 </button>
             </div>
@@ -226,7 +228,7 @@
                     <h4 class="sheet-section-title">Preferences</h4>
                     <div style="display: flex; flex-direction: column; gap: 10px;">
                         <!-- Theme Toggle Row -->
-                        <div class="theme-switch-row" onclick="toggleTheme()" style="cursor: pointer;">
+                        <div class="theme-switch-row" data-click="toggleTheme" style="cursor: pointer;">
                             <div class="theme-switch-info">
                                 <div class="theme-switch-icon">
                                     <i data-lucide="moon" id="modal-theme-icon-moon"></i>
@@ -243,7 +245,7 @@
                         </div>
 
                         <!-- Account Settings Row (Similar to Theme Switcher) -->
-                        <div class="account-settings-row" onclick="openVolunteerSettingsModal()" id="open-settings-modal-btn" role="button" tabindex="0" style="cursor: pointer;">
+                        <div class="account-settings-row" data-click="openVolunteerSettingsModal" id="open-settings-modal-btn" role="button" tabindex="0" style="cursor: pointer;">
                             <div class="theme-switch-info">
                                 <div class="theme-switch-icon">
                                     <i data-lucide="user-cog"></i>
@@ -274,6 +276,7 @@
     <!-- Scripts -->
     <script src="../../js/config.js"></script>
     <script src="../../js/utils.js"></script>
+    <script src="../../js/ui.js"></script>
     <script src="../../js/api.js"></script>
     <script src="../../js/auth.js"></script>
     <script src="../public-main.js"></script>

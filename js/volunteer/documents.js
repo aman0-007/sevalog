@@ -1,4 +1,4 @@
-const { esc, jsArg } = Utils;
+const { esc } = Utils;
 
 // ==========================================
 // DOCUMENTS.JS (List View & Pop-up Modal)
@@ -6,7 +6,7 @@ const { esc, jsArg } = Utils;
 
 document.addEventListener('DOMContentLoaded', async () => {
 
-    if (!ApiClient.getToken()) return; // auth.js redirects
+    if (!ApiClient.isSignedIn()) return; // auth.js redirects
 
     // Store data globally so the modal can access it when clicked
     let globalCertificates = [];
@@ -103,7 +103,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const cssClass = isMaster ? 'cert-card cert-card-master' : 'cert-card';
         
         return `
-        <div class="${cssClass}" tabindex="0" role="button" onclick="openCertificateModal(${jsArg(cert.certificate_id)})" onkeydown="if (event.key === 'Enter') this.click()">
+        <div class="${cssClass}" tabindex="0" role="button" data-click="openCertificateModal" data-args="${Utils.args(cert.certificate_id)}" data-enter>
             <span class="status-badge" style="background: var(--bg-surface); color: var(--accent-primary); border: 1px solid var(--border); width: fit-content; font-size: 11px;">
                 <i data-lucide="${icon}" style="width: 12px; display: inline; margin-bottom: -2px;"></i> ${badgeText}
             </span>
@@ -145,3 +145,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     loadCertificates();
 });
 
+// Called from the HTML (see js/ui.js)
+Actions.allow(
+    'closeCertificateModal', 'openCertificateModal',
+);

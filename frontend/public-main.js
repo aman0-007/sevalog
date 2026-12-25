@@ -148,12 +148,12 @@ window.syncVolunteerProfile = syncVolunteerProfile;
 
 function getVolunteerSettingsModalHtml() {
     return `
-    <div id="volunteer-settings-modal-overlay" class="settings-modal-overlay" onclick="handleSettingsOverlayClick(event)">
+    <div id="volunteer-settings-modal-overlay" class="settings-modal-overlay" data-click="handleSettingsOverlayClick" data-args='["$event"]'>
         <div class="settings-modal-container" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
             <!-- Modal Header -->
             <div class="settings-modal-header">
                 <div class="settings-header-left">
-                    <button type="button" class="settings-back-btn" onclick="backToVolunteerProfileModal()" title="Back to Profile" aria-label="Back to Profile">
+                    <button type="button" class="settings-back-btn" data-click="backToVolunteerProfileModal" title="Back to Profile" aria-label="Back to Profile">
                         <i data-lucide="arrow-left"></i>
                     </button>
                     <div class="settings-title-group">
@@ -164,26 +164,26 @@ function getVolunteerSettingsModalHtml() {
                         <h2 id="settings-modal-title">Account Settings</h2>
                     </div>
                 </div>
-                <button type="button" class="sheet-close-btn" onclick="closeVolunteerSettingsModal()" aria-label="Close Settings">
+                <button type="button" class="sheet-close-btn" data-click="closeVolunteerSettingsModal" aria-label="Close Settings">
                     <i data-lucide="x"></i>
                 </button>
             </div>
 
             <!-- Tab Navigation Bar -->
             <div class="settings-modal-tabs" role="tablist">
-                <button type="button" class="settings-tab-btn active" data-tab="tab-personal" onclick="switchSettingsTab('tab-personal')">
+                <button type="button" class="settings-tab-btn active" data-tab="tab-personal" data-click="switchSettingsTab" data-args='["tab-personal"]'>
                     <i data-lucide="user"></i>
                     <span>Personal</span>
                 </button>
-                <button type="button" class="settings-tab-btn" data-tab="tab-skills" onclick="switchSettingsTab('tab-skills')">
+                <button type="button" class="settings-tab-btn" data-tab="tab-skills" data-click="switchSettingsTab" data-args='["tab-skills"]'>
                     <i data-lucide="briefcase"></i>
                     <span>Skills & Service</span>
                 </button>
-                <button type="button" class="settings-tab-btn" data-tab="tab-emergency" onclick="switchSettingsTab('tab-emergency')">
+                <button type="button" class="settings-tab-btn" data-tab="tab-emergency" data-click="switchSettingsTab" data-args='["tab-emergency"]'>
                     <i data-lucide="heart-pulse"></i>
                     <span>Emergency</span>
                 </button>
-                <button type="button" class="settings-tab-btn" data-tab="tab-security" onclick="switchSettingsTab('tab-security')">
+                <button type="button" class="settings-tab-btn" data-tab="tab-security" data-click="switchSettingsTab" data-args='["tab-security"]'>
                     <i data-lucide="shield-check"></i>
                     <span>Security</span>
                 </button>
@@ -192,7 +192,7 @@ function getVolunteerSettingsModalHtml() {
             <!-- Modal Body -->
             <div class="settings-modal-body">
                 <!-- Form: Profile Details -->
-                <form id="modal-profile-form" onsubmit="handleModalProfileSubmit(event)">
+                <form id="modal-profile-form" data-submit="handleModalProfileSubmit" data-args='["$event"]'>
                     <!-- TAB 1: Personal -->
                     <div class="settings-modal-panel active" id="modal-tab-personal">
                         <div class="panel-intro">
@@ -337,7 +337,7 @@ function getVolunteerSettingsModalHtml() {
                             <span id="modal-profile-msg" class="settings-status-msg"></span>
                         </div>
                         <div class="settings-footer-actions">
-                            <button type="button" class="btn-cancel-modal" onclick="closeVolunteerSettingsModal()">Cancel</button>
+                            <button type="button" class="btn-cancel-modal" data-click="closeVolunteerSettingsModal">Cancel</button>
                             <button type="submit" class="btn-save-modal" id="modal-save-profile-btn">
                                 <i data-lucide="check"></i>
                                 <span>Save Changes</span>
@@ -372,12 +372,12 @@ function getVolunteerSettingsModalHtml() {
                         <div class="divider-line"></div>
                     </div>
 
-                    <form id="modal-password-form" onsubmit="handleModalPasswordSubmit(event)">
+                    <form id="modal-password-form" data-submit="handleModalPasswordSubmit" data-args='["$event"]'>
                         <div class="form-group">
                             <label for="modal-curr-pwd">Current Password <span class="req-star">*</span></label>
                             <div class="password-input-wrap">
                                 <input type="password" id="modal-curr-pwd" autocomplete="current-password" required placeholder="Enter current password">
-                                <button type="button" class="pwd-toggle-btn" onclick="togglePasswordVisibility('modal-curr-pwd')" title="Toggle visibility" aria-label="Toggle password visibility">
+                                <button type="button" class="pwd-toggle-btn" data-click="togglePasswordVisibility" data-args='["modal-curr-pwd"]' title="Toggle visibility" aria-label="Toggle password visibility">
                                     <i data-lucide="eye"></i>
                                 </button>
                             </div>
@@ -388,7 +388,7 @@ function getVolunteerSettingsModalHtml() {
                                 <label for="modal-new-pwd">New Password <span class="req-star">*</span></label>
                                 <div class="password-input-wrap">
                                     <input type="password" id="modal-new-pwd" autocomplete="new-password" required minlength="8" maxlength="72" placeholder="Min 8 characters">
-                                    <button type="button" class="pwd-toggle-btn" onclick="togglePasswordVisibility('modal-new-pwd')" title="Toggle visibility" aria-label="Toggle password visibility">
+                                    <button type="button" class="pwd-toggle-btn" data-click="togglePasswordVisibility" data-args='["modal-new-pwd"]' title="Toggle visibility" aria-label="Toggle password visibility">
                                         <i data-lucide="eye"></i>
                                     </button>
                                 </div>
@@ -397,7 +397,7 @@ function getVolunteerSettingsModalHtml() {
                                 <label for="modal-confirm-pwd">Confirm New Password <span class="req-star">*</span></label>
                                 <div class="password-input-wrap">
                                     <input type="password" id="modal-confirm-pwd" autocomplete="new-password" required minlength="8" maxlength="72" placeholder="Retype new password">
-                                    <button type="button" class="pwd-toggle-btn" onclick="togglePasswordVisibility('modal-confirm-pwd')" title="Toggle visibility" aria-label="Toggle password visibility">
+                                    <button type="button" class="pwd-toggle-btn" data-click="togglePasswordVisibility" data-args='["modal-confirm-pwd"]' title="Toggle visibility" aria-label="Toggle password visibility">
                                         <i data-lucide="eye"></i>
                                     </button>
                                 </div>
@@ -727,8 +727,7 @@ async function handleModalPasswordSubmit(e) {
     }
 
     try {
-        const { data } = await ApiClient.request('/auth/change-password', 'PUT', { currentPassword, newPassword });
-        ApiClient.setToken(data.token); // the old token no longer works
+        await ApiClient.request('/auth/change-password', 'PUT', { currentPassword, newPassword });
 
         document.getElementById('modal-password-form')?.reset();
 
@@ -826,13 +825,7 @@ document.addEventListener('click', (e) => {
     if (logoutBtn) {
         e.preventDefault();
         closeAdminModal();
-        if (typeof ApiClient !== 'undefined' && ApiClient.clearSession) {
-            ApiClient.clearSession();
-        } else {
-            localStorage.removeItem('samithi_token');
-            localStorage.removeItem('samithi_user');
-            window.location.replace('../login.html');
-        }
+        ApiClient.logout();
     }
 });
 
@@ -1082,3 +1075,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.querySelectorAll('.counter').forEach(el => counterObserver.observe(el));
 });
+
+// Called from the HTML (see js/ui.js)
+Actions.allow(
+    'backToVolunteerProfileModal', 'closeAdminModal', 'closeVolunteerSettingsModal', 'handleAdminOverlayClick',
+    'handleModalPasswordSubmit', 'handleModalProfileSubmit', 'handleSettingsOverlayClick', 'openAdminModal',
+    'openVolunteerSettingsModal', 'switchSettingsTab', 'togglePasswordVisibility', 'toggleTheme',
+);

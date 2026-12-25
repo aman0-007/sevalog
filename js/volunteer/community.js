@@ -43,12 +43,6 @@ window.switchCommunityTab = function(target) {
     if (typeof lucide !== 'undefined') lucide.createIcons();
 };
 
-window.onCommunityTabSwitched = function(target) {
-    if (target === 'leaderboard' && typeof window.renderCommunityBoard === 'function') {
-        window.renderCommunityBoard(window.currentBoardFilter || 'global');
-    }
-};
-
 let communityInitialized = false;
 
 async function initCommunity() {
@@ -56,12 +50,7 @@ async function initCommunity() {
     communityInitialized = true;
 
     // 1. Auth Check
-    if (!ApiClient.getToken()) return; // auth.js redirects
-
-    // 2. Feed / leaderboard switch on small screens
-    document.querySelectorAll('.comm-mobile-tab-btn').forEach((btn) => {
-        btn.addEventListener('click', () => window.switchCommunityTab(btn.dataset.target || (btn.id === 'tab-btn-leaderboard' ? 'leaderboard' : 'feed')));
-    });
+    if (!ApiClient.isSignedIn()) return; // auth.js redirects
 
     // 3. Render Real Activity Feed
     // quiet: refresh in the background, without a spinner and without an error over a feed that works
@@ -127,7 +116,7 @@ async function initCommunity() {
                     </div>
                     <h4 class="empty-state-title">Unable to Load Stream</h4>
                     <p class="empty-state-desc">We couldn't connect to the live community stream right now.</p>
-                    <button class="empty-state-action" type="button" onclick="window.refreshCommunityFeed()">
+                    <button class="empty-state-action" type="button" data-click="refreshCommunityFeed">
                         <i data-lucide="refresh-cw"></i> Try Again
                     </button>
                 </div>
@@ -231,3 +220,8 @@ if (document.readyState === 'loading') {
 } else {
     initCommunity();
 }
+
+// Called from the HTML (see js/ui.js)
+Actions.allow(
+    'refreshCommunityFeed', 'switchCommunityTab',
+);

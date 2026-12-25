@@ -3,17 +3,21 @@
   "version": "1.0.0",
   "private": true,
   "description": "NGO Management and Volunteer Tracking",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "node --watch server.js",
     "start": "node server.js",
     "build": "node -e \"console.log('Nothing to build: the site is static')\"",
     "lint": "eslint .",
+    "vendor": "node scripts/vendor.js",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "node --test tests/unit/*.test.js",
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "compression": "^1.8.2",
     "express": "^4.21.2"
   },
   "devDependencies": {
@@ -21,6 +25,10 @@
     "@playwright/test": "1.63.0",
     "eslint": "^10.0.0",
     "globals": "^17.0.0",
-    "jsdom": "^27.0.0"
+    "html2canvas": "1.4.1",
+    "html5-qrcode": "2.3.9",
+    "jsdom": "^27.0.0",
+    "lucide": "1.96.0",
+    "qrcodejs": "1.0.0"
   }
 }

@@ -34,7 +34,7 @@ const stats = {
     impact_by_category: [{ category: XSS, events_count: 1, hours_logged: 10, volunteer_participations: 5 }],
     volunteer_rank_distribution: [{ rank_name: XSS, min_hours: 0, color_hex: '#94A3B8', icon_name: 'user', volunteer_count: 7 }],
 };
-const user = (role) => ({ userId: role === 'admin' ? ID(8) : ID(9), role, firstName: XSS, lastName: XSS, email: XSS });
+const user = (role) => ({ userId: role === 'admin' ? ID(8) : ID(9), role, firstName: XSS, lastName: XSS, email: XSS, emailVerified: true, adminLevel: role === 'admin' ? 'full' : null });
 
 const page = (rows) => ({ data: rows, pagination: { totalRecords: rows.length, pageSize: 50, currentPage: 1, totalPages: 1 } });
 const ANSWERS = [
@@ -47,6 +47,9 @@ const ANSWERS = [
     ['GET /public/events', () => page([event(1), event(2, { is_full: true, registration_status_message: 'Waitlist open' })])],
     ['POST /auth/login', (body) => (body.password === 'right-password' ? { data: { token: 'new-token', user: user('volunteer') } } : { status: 401, code: 'INVALID_CREDENTIALS', message: 'Invalid email or password.' })],
     ['POST /auth/register', () => ({ data: { token: 'new-token', user: user('volunteer') } })],
+    ['POST /auth/logout', () => ({ message: 'Signed out.' })],
+    ['POST /auth/resend-verification', () => ({ message: 'We sent you a new confirmation link.' })],
+    ['POST /auth/verify-email', (body) => (body.token === 'good' ? { message: 'ok' } : { status: 400, code: 'VERIFY_LINK_INVALID', message: 'This confirmation link is invalid or has expired.' })],
     ['PUT /auth/change-password', () => ({ data: { token: 'changed-token' } })],
     ['POST /volunteer/events/', () => ({ message: 'The event is full. You are on the waitlist.', data: { status: 'waitlisted' } })],
     ['GET /volunteer/events', () => page([
@@ -76,19 +79,17 @@ const ANSWERS = [
 // Returns { requests, errors, overrides }. overrides: { 'GET /path': answer }
 async function mockApi(target, { role } = {}) {
     const state = { requests: [], errors: [], overrides: {} };
-    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+    const cors = {
+        'access-control-allow-origin': 'http://localhost:3100', 'access-control-allow-credentials': 'true',
+        'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE',
+    };
+    target.on('console', (m) => /Content Security Policy/.test(m.text()) && state.errors.push(m.text()));
     target.on('pageerror', (e) => state.errors.push(e.message));
-    await target.addInitScript(() => {
-        // The libraries come from other servers. The tests do not depend on them.
-        window.lucide = { createIcons() {} };
-        window.QRCode = class { static CorrectLevel = {}; };
-    });
     if (role) {
         await target.addInitScript((u) => {
             // Not in embedded frames such as the map: storage is blocked there
             if (window !== window.top || sessionStorage.getItem('seeded')) return;
             sessionStorage.setItem('seeded', '1');
-            localStorage.setItem('samithi_token', 'token');
             localStorage.setItem('samithi_user', JSON.stringify(u));
         }, user(role));
     }
@@ -98,7 +99,7 @@ async function mockApi(target, { role } = {}) {
         if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
         const path = `${request.method()} ${request.url().slice(BASE.length)}`;
         const body = request.postDataJSON();
-        state.requests.push({ path, body, token: request.headers().authorization });
+        state.requests.push({ path, body });
         const override = Object.entries(state.overrides).find(([key]) => path.startsWith(key))?.[1];
         const answer = path === 'GET /auth/me' && role ? () => ({ data: user(role) }) : ANSWERS.find(([key]) => path.startsWith(key))?.[1];
         if (!override && !answer) {

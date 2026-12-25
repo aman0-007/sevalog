@@ -3,12 +3,14 @@
 
 <head>
     <meta charset="UTF-8">
+    <!-- Same rule as in server/app.js, for web servers that do not send it -->
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Live Impact Matrix | SevaLog Community</title>
-    <meta name="description" content="Explore real-time audited community service hours, event completion rates, volunteer rank milestones, and verified civic impact across Chembur Samithi.">
+    <meta name="description" content="Explore recorded community service hours, event completion rates, volunteer rank milestones, and verified civic impact across Chembur Samithi.">
 
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@1.96.0/dist/umd/lucide.min.js" integrity="sha384-pCpzBAhbUvzob+JhWwO2IDuVvjbxosYZPe/7lSsOKZkaFA1ZrCfu4oSgZrj69AXt" crossorigin="anonymous"></script>
+    <script src="/assets/vendor/lucide.min.js"></script>
 
     <link rel="stylesheet" href="public-layout.css">
     <link rel="stylesheet" href="impact.css">
@@ -61,10 +63,10 @@
                     </button>
                 </div>
                 <h1 class="reveal" style="transition-delay: 0.1s;">
-                    Audited Service. <span class="text-gradient-accent">Measurable Lives.</span>
+                    Recorded Service. <span class="text-gradient-accent">Measurable Lives.</span>
                 </h1>
                 <p class="reveal" style="transition-delay: 0.2s;">
-                    Every minute of community service logged in SevaLog is backed by dynamic QR check-ins, supervisor audits, and cryptographic milestone certificates.
+                    Every minute of community service logged in SevaLog is backed by dynamic QR check-ins, checks by our coordinators, and certificates that anyone can verify online.
                 </p>
                 <div class="hero-quick-chips reveal" style="transition-delay: 0.3s;">
                     <a href="#overview-metrics-grid" class="quick-chip">
@@ -158,7 +160,7 @@
                     </div>
                     <div class="stat-subtext">
                         <i data-lucide="shield" style="width: 13px; height: 13px;"></i>
-                        <span id="subtext-certificates">Tamper-Proof & Verifiable</span>
+                        <span id="subtext-certificates">Verifiable Online</span>
                     </div>
                 </div>
             </div>
@@ -258,7 +260,7 @@
             <div class="section-head reveal">
                 <span class="section-head-badge"><i data-lucide="trophy"></i> Recognition Roadmap</span>
                 <h2>Volunteer Rank & Milestone Distribution</h2>
-                <p>Volunteers progress through accredited tiers based on audited service hours. Click on any tier to explore requirements.</p>
+                <p>Volunteers progress through accredited tiers based on recorded service hours. Click on any tier to explore requirements.</p>
             </div>
 
             <!-- Visual Milestone Progression Rail (Synced with Live API Tier Architecture) -->
@@ -380,8 +382,8 @@
                 </div>
                 <div class="zigzag-content">
                     <div class="feature-icon"><i data-lucide="shield-check"></i></div>
-                    <h3>Tamper-Proof Civic Portfolio</h3>
-                    <p>Every single hour a volunteer serves is digitally audited through QR check-ins and verified by licensed supervisors. This creates an unforgeable, lifelong public portfolio for university admissions, study-abroad applications, and corporate recruiters.</p>
+                    <h3>Verifiable Service Record</h3>
+                    <p>Hours are recorded through QR check-ins and can be corrected by our coordinators. Every certificate has a public verification page that volunteers can share with colleges and employers.</p>
                     <ul class="benefit-list">
                         <li><i data-lucide="check-circle-2"></i> Instant Public Online Verification</li>
                         <li><i data-lucide="check-circle-2"></i> Direct Credential Recognition for NSS & CSR</li>
@@ -401,7 +403,7 @@
                     <div class="trust-stats-badges">
                         <div class="trust-stat-pill">
                             <strong id="banner-stat-hours">--</strong>
-                            <span>Audited Hours</span>
+                            <span>Recorded Hours</span>
                         </div>
                         <div class="trust-stat-pill">
                             <strong id="banner-stat-certs">--</strong>
@@ -467,7 +469,7 @@
         <div class="footer-bottom">
             <div>&copy; 2026 SevaLog Initiative. All metrics verified in real time.</div>
             <div style="display: flex; gap: 20px;">
-                <span>System Status: <span style="color: #10B981;">● Online</span></span>
+                <a href="/frontend/privacy.html" style="color: inherit;">Privacy</a>
             </div>
         </div>
     </footer>
@@ -475,6 +477,7 @@
     <!-- Scripts -->
     <script src="../js/config.js"></script>
     <script src="../js/utils.js"></script>
+    <script src="../js/ui.js"></script>
     <script src="../js/api.js"></script>
     <script src="public-main.js"></script>
     <script src="impact.js"></script>

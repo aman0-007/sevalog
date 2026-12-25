@@ -1343,3 +1343,8 @@ button.sheet-settings-link:hover .account-settings-chevron {
         padding: 12px;
     }
 }
+
+#verify-email-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; padding: 14px 18px;
+    border: 1px solid #FCD34D; border-radius: 12px; background: #FFFBEB; color: #78350F; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+#verify-email-banner button { padding: 8px 14px; border: 1px solid #B45309; border-radius: 8px; background: transparent; color: #78350F; font-weight: 700; cursor: pointer; }
+#verify-email-banner button:disabled { opacity: 0.5; cursor: default; }

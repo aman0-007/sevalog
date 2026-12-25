@@ -67,7 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const isAdminArea = currentPath.includes('/admin/');
     const redirectAfterLogin = new URLSearchParams(window.location.search).get('redirect');
     const user = ApiClient.getUser();
-    const hasSession = Boolean(ApiClient.getToken() && user);
+    const hasSession = Boolean(user);
 
     if (!hasSession && ApiClient.isProtectedPage()) return ApiClient.goToLogin();
 
@@ -81,6 +81,31 @@ document.addEventListener('DOMContentLoaded', () => {
         setText('welcome-text', `Welcome back, ${firstName}!`);
         setText('user-name-top', fullName);
         setText('user-initial', firstName.charAt(0).toUpperCase());
+        showEmailReminder(u);
+    };
+
+    // Shown until the address is confirmed: events can only be joined after that.
+    const showEmailReminder = (u) => {
+        const existing = document.getElementById('verify-email-banner');
+        if (u.role !== 'volunteer' || u.emailVerified !== false || !ApiClient.isProtectedPage()) return existing?.remove();
+        if (existing) return undefined;
+        const banner = document.createElement('div');
+        banner.id = 'verify-email-banner';
+        banner.setAttribute('role', 'status');
+        banner.innerHTML = `<span>Please confirm your email address to sign up for events. We sent a link to <strong>${Utils.esc(u.email)}</strong>.</span>
+            <button type="button">Send Again</button>`;
+        banner.querySelector('button').addEventListener('click', async (e) => {
+            const button = e.currentTarget;
+            button.disabled = true;
+            try {
+                Dialog.toast((await ApiClient.request('/auth/resend-verification', 'POST')).message);
+            } catch (error) {
+                Dialog.alert(error.message);
+                button.disabled = false;
+            }
+        });
+        document.querySelector('main')?.prepend(banner);
+        return undefined;
     };
 
     if (hasSession) {
@@ -114,7 +139,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const password = getPassword('login-password');
                 
                 const response = await ApiClient.request('/auth/login', 'POST', { email, password });
-                ApiClient.setSession(response.data.token, response.data.user);
+                ApiClient.setUser(response.data.user);
 
                 window.location.href = ApiClient.landingPage(response.data.user.role, redirectAfterLogin);
             } catch (error) {
@@ -487,7 +512,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     skills: getChecked('skills'),
                     interestedActivities: getChecked('interested_activities'),
                 });
-                ApiClient.setSession(data.token, data.user);
+                ApiClient.setUser(data.user);
                 window.location.href = ApiClient.homePage(data.user.role);
 
             } catch (error) {
@@ -519,13 +544,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 const response = await ApiClient.request('/auth/login', 'POST', { email, password });
                 
                 const user = response.data.user;
-                const token = response.data.token;
 
                 if (user.role !== 'admin') {
+                    await ApiClient.request('/auth/logout', 'POST');
                     throw new Error("Access Denied: Not an Admin.");
                 }
 
-                ApiClient.setSession(token, user);
+                ApiClient.setUser(user);
                 window.location.href = ApiClient.landingPage('admin', redirectAfterLogin);
 
             } catch (error) {
@@ -683,7 +708,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const requestFreshResetLink = async (targetEmail, triggeringBtn = null) => {
             let email = (targetEmail || (accountEmailText && accountEmailText.textContent.trim()) || (resetUserEmailInput && resetUserEmailInput.value.trim()) || '').trim();
             if (!email) {
-                const entered = prompt("Please enter your account email address to receive a fresh reset link:");
+                const entered = await Dialog.prompt("Please enter your account email address to receive a fresh reset link:", { type: 'email', autocomplete: 'email' });
                 if (!entered || !entered.trim()) return;
                 email = entered.trim();
             }

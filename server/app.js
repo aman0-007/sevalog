@@ -1,6 +1,7 @@
 // Serves the website. Only the folders and files listed here are public.
 const path = require('path');
 const fs = require('fs');
+const compression = require('compression');
 const express = require('express');
 
 const ROOT = path.join(__dirname, '..');
@@ -46,8 +47,33 @@ function resolve(urlPath) {
     return page ? `frontend/${page[1]}.html` : null;
 }
 
+// The API address that the pages will use: API_BASE_URL, or the one written in js/config.js.
+function apiOrigin(apiBaseUrl) {
+    const url = apiBaseUrl || /apiBaseUrl: '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8'))?.[1] || '';
+    return URL.canParse(url) ? new URL(url).origin : ''; // a relative address is this site itself
+}
+
+// Scripts only from this site and never inline, so text that slips into a page cannot run.
+// Styles stay open: the pages use many style attributes.
+const contentSecurityPolicy = (api) => [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    `connect-src 'self' ${api} https://fonts.googleapis.com https://fonts.gstatic.com`,
+    `img-src 'self' data: blob: ${api} https://images.unsplash.com`,
+    "media-src 'self' blob:",
+    'frame-src https://maps.google.com https://www.google.com',
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
+].join('; ').replace(/ {2,}/g, ' ');
+
 function createApp({ apiBaseUrl = '' } = {}) {
     const app = express();
+    const csp = contentSecurityPolicy(apiOrigin(apiBaseUrl));
+    app.use(compression());
     app.disable('x-powered-by');
 
     app.use((req, res, next) => {
@@ -57,7 +83,7 @@ function createApp({ apiBaseUrl = '' } = {}) {
             'Permissions-Policy': 'camera=(self), microphone=(), geolocation=()',
             // Reset links hold a secret token: never pass the address on to other sites.
             'Referrer-Policy': 'same-origin',
-            'Content-Security-Policy': "object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
+            'Content-Security-Policy': csp,
         });
         next();
     });

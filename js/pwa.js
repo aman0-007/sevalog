@@ -7,6 +7,8 @@ if ('serviceWorker' in navigator) {
     });
 }
 
+document.addEventListener('click', (e) => e.target.closest('[data-reload]') && window.location.reload());
+
 (() => {
     let installPrompt = null;
     const button = () => document.getElementById('install-pwa-btn');

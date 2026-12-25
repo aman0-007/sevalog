@@ -5,6 +5,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { resolve } = require('../../server/app');
 
+const vendor = require('../../scripts/vendor');
+
 const ROOT = path.join(__dirname, '../..');
 const pages = fs.readdirSync(ROOT, { recursive: true })
     .filter((f) => f.endsWith('.html') && !/node_modules|playwright-report|test-results/.test(f));
@@ -19,8 +21,13 @@ for (const page of pages) {
             if (!resolve(url.pathname)) broken.push(link);
         }
         assert.deepEqual(broken, []);
-        // A pinned library needs a checksum; "latest" could change under us
-        for (const [tag] of html.matchAll(/<script[^>]+unpkg\.com[^>]*>/g)) assert.match(tag, /@\d+\.\d+\.\d+\/.*integrity=/);
+        assert.match(html, /Content-Security-Policy" content="script-src 'self';/);
+        // Each shared script needs the ones before it
+        const order = ['config', 'utils', 'ui', 'api', 'auth'].map((name) => html.indexOf(`js/${name}.js"`)).filter((i) => i > 0);
+        assert.deepEqual(order, order.toSorted((a, b) => a - b));
+        // The security policy blocks inline code and scripts from other sites
+        assert.doesNotMatch(html, /<script(?![^>]*\ssrc="(?!https?:|\/\/))/);
+        assert.doesNotMatch(html, /<[^>]*\son[a-z]+=/);
         const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
         assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], 'duplicate ids');
     });
@@ -37,3 +44,12 @@ for (const [file, address] of [['verify', '/verify/some-id'], ['verify', '/front
         }
     });
 }
+
+test('assets/vendor has the library versions of package.json (npm run vendor)', () => {
+    for (const name of Object.keys(vendor.FILES)) assert.equal(fs.readFileSync(vendor.target(name), 'utf8'), vendor.read(name), name);
+});
+
+test('page scripts write no inline handlers', () => {
+    const scripts = ['js', 'frontend'].flatMap((d) => fs.readdirSync(path.join(ROOT, d), { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => path.join(ROOT, d, f)));
+    for (const file of scripts) assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /<[^>]*\son(click|change|input|submit|key\w+|focus|blur|mouse\w+|error|load)=/, file);
+});

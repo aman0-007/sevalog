@@ -174,6 +174,6 @@ function copyVerificationLink(certId, btnEl) {
             if (window.lucide) lucide.createIcons();
         }, 2000);
     }).catch(() => {
-        prompt("Copy this verification URL:", shareUrl);
+        Dialog.show('Copy this link:', shareUrl);
     });
 }

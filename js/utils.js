@@ -6,8 +6,8 @@ const Utils = (() => {
     // Anything that came from a person or the API goes through here before innerHTML.
     const esc = (value) => (value === null || value === undefined ? '' : String(value).replace(/[&<>"']/g, (c) => HTML_CHARS[c]));
 
-    // A string argument for an inline handler: onclick="open(${jsArg(title)})"
-    const jsArg = (value) => esc(JSON.stringify(value === null || value === undefined ? '' : String(value)));
+    // Arguments of an action (see ui.js): <button data-click="open" data-args="${Utils.args(id, title)}">
+    const args = (...values) => esc(JSON.stringify(values.map((v) => v ?? '')));
 
     // Plain text to HTML with clickable http(s) links and line breaks.
     const linkify = (text, emptyText = '--') => {
@@ -103,7 +103,7 @@ const Utils = (() => {
     };
 
     return {
-        esc, jsArg, linkify, certificateText, parseDate, formatDate, toDateInput, toDateTimeInput,
+        esc, args, linkify, certificateText, parseDate, formatDate, toDateInput, toDateTimeInput,
         fromDateTimeInput, eventMoment, toIndianInput, fromIndianInput, safeUrl, mapEmbedUrl, debounce, renderPager,
     };
 })();

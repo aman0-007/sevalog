@@ -3,18 +3,16 @@
 
 <head>
     <meta charset="UTF-8">
+    <!-- Same rule as in server/app.js, for web servers that do not send it -->
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Manage Volunteers | SevaLog</title>
     <link rel="stylesheet" href="layout.css">
     <link rel="stylesheet" href="volunteers.css">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
         rel="stylesheet">
-    <script src="https://unpkg.com/lucide@1.96.0/dist/umd/lucide.min.js" integrity="sha384-pCpzBAhbUvzob+JhWwO2IDuVvjbxosYZPe/7lSsOKZkaFA1ZrCfu4oSgZrj69AXt" crossorigin="anonymous"></script>
-    <script>
-        if (localStorage.getItem('theme') === 'dark' || (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            document.documentElement.setAttribute('data-theme', 'dark');
-        }
-    </script>
+    <script src="/assets/vendor/lucide.min.js"></script>
+    <script src="/js/theme.js"></script>
 
     <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
     <!-- PWA Manifest -->
@@ -43,7 +41,7 @@
             </div>
             
             <div class="header-right">
-                <button class="header-admin-btn" id="admin-profile-btn" onclick="openAdminModal()" title="Admin Profile" aria-label="Open Admin Profile">
+                <button class="header-admin-btn" id="admin-profile-btn" data-click="openAdminModal" title="Admin Profile" aria-label="Open Admin Profile">
                     <div class="header-admin-avatar" id="header-user-avatar">M</div>
                 </button>
             </div>
@@ -103,7 +101,7 @@
                         <p id="modal-role-city">Fetching profile data...</p>
                     </div>
                 </div>
-                <button type="button" class="icon-btn" onclick="closeModal()" aria-label="Close"><i data-lucide="x"></i></button>
+                <button type="button" class="icon-btn" data-click="closeModal" aria-label="Close"><i data-lucide="x"></i></button>
             </div>
 
             <div id="modal-body-content" style="display: none;">
@@ -149,7 +147,11 @@
                     </div>
 
                     <!-- Medical & Emergency -->
-                    <div class="profile-card full-width bg-light-red">
+                    <div class="profile-card full-width" id="modal-restricted-note" hidden>
+                        <h4>Private Details Hidden</h4>
+                        <p style="font-size: 13px; color: var(--text-muted);">Birth date, gender, blood group, street address, emergency contact and medical details are shown to full admins only.</p>
+                    </div>
+                    <div class="profile-card full-width bg-light-red" id="modal-emergency-card">
                         <h4>Emergency & Medical</h4>
                         <div class="emergency-grid">
                             <div>
@@ -189,9 +191,9 @@
         <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="contact-modal-title" style="max-width: 480px;">
             <div class="modal-header">
                 <h2 id="contact-modal-title" style="font-size: 18px;">Edit Name &amp; Contact</h2>
-                <button type="button" class="icon-btn close-modal-btn" onclick="closeEditContactModal()" aria-label="Close modal"><i data-lucide="x"></i></button>
+                <button type="button" class="icon-btn close-modal-btn" data-click="closeEditContactModal" aria-label="Close modal"><i data-lucide="x"></i></button>
             </div>
-            <form onsubmit="saveContact(event)">
+            <form data-submit="saveContact" data-args='["$event"]'>
                 <div class="modal-body">
                     <div class="form-group"><label class="form-label" for="contact-first-name">First name</label><input type="text" id="contact-first-name" class="form-input" required maxlength="100"></div>
                     <div class="form-group"><label class="form-label" for="contact-last-name">Last name</label><input type="text" id="contact-last-name" class="form-input" required maxlength="100"></div>
@@ -199,7 +201,7 @@
                     <div class="form-group"><label class="form-label" for="contact-phone">Phone number</label><input type="tel" id="contact-phone" class="form-input" required maxlength="15"></div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn-secondary" onclick="closeEditContactModal()">Cancel</button>
+                    <button type="button" class="btn-secondary" data-click="closeEditContactModal">Cancel</button>
                     <button type="submit" class="primary-btn" id="contact-submit-btn">Save Changes</button>
                 </div>
             </form>
@@ -214,10 +216,10 @@
                     <h2 style="font-size: 18px; font-weight: 700; color: var(--text-main); margin: 0;">Adjust Event Attendance</h2>
                     <p style="font-size: 12px; color: var(--text-muted); margin: 2px 0 0 0;">Update logged hours, status & audit details</p>
                 </div>
-                <button class="icon-btn close-modal-btn" onclick="closePatchAttendanceModal()" aria-label="Close modal"><i data-lucide="x"></i></button>
+                <button class="icon-btn close-modal-btn" data-click="closePatchAttendanceModal" aria-label="Close modal"><i data-lucide="x"></i></button>
             </div>
 
-            <form id="patchAttendanceForm" onsubmit="savePatchAttendance(event)">
+            <form id="patchAttendanceForm" data-submit="savePatchAttendance" data-args='["$event"]'>
                 <div class="modal-body">
                     <input type="hidden" id="patch-reg-id" value="">
                     <input type="hidden" id="patch-event-id" value="">
@@ -249,11 +251,11 @@
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                             <label class="form-label" for="patch-hours" style="margin: 0;">Credit / Logged Hours <span style="color:red">*</span></label>
                             <div style="display: flex; gap: 4px;">
-                                <button type="button" class="btn-secondary" style="padding: 1px 6px; font-size: 11px;" onclick="setPatchHoursPreset(0)">0h</button>
-                                <button type="button" class="btn-secondary" style="padding: 1px 6px; font-size: 11px;" onclick="setPatchHoursPreset(1)">1h</button>
-                                <button type="button" class="btn-secondary" style="padding: 1px 6px; font-size: 11px;" onclick="setPatchHoursPreset(2)">2h</button>
-                                <button type="button" class="btn-secondary" style="padding: 1px 6px; font-size: 11px;" onclick="setPatchHoursPreset(3)">3h</button>
-                                <button type="button" class="btn-secondary" style="padding: 1px 6px; font-size: 11px;" onclick="setPatchHoursPreset(4)">4h</button>
+                                <button type="button" class="btn-secondary" style="padding: 1px 6px; font-size: 11px;" data-click="setPatchHoursPreset" data-args='[0]'>0h</button>
+                                <button type="button" class="btn-secondary" style="padding: 1px 6px; font-size: 11px;" data-click="setPatchHoursPreset" data-args='[1]'>1h</button>
+                                <button type="button" class="btn-secondary" style="padding: 1px 6px; font-size: 11px;" data-click="setPatchHoursPreset" data-args='[2]'>2h</button>
+                                <button type="button" class="btn-secondary" style="padding: 1px 6px; font-size: 11px;" data-click="setPatchHoursPreset" data-args='[3]'>3h</button>
+                                <button type="button" class="btn-secondary" style="padding: 1px 6px; font-size: 11px;" data-click="setPatchHoursPreset" data-args='[4]'>4h</button>
                             </div>
                         </div>
                         <input type="number" id="patch-hours" class="form-input" step="0.01" min="0" max="24" required placeholder="0.0">
@@ -264,22 +266,22 @@
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                             <label class="form-label" style="margin: 0; font-size: 12.5px;" for="patch-checkin-time">Check-In Time</label>
                             <div style="display: flex; gap: 4px;">
-                                <button type="button" class="btn-secondary" style="padding: 1px 6px; font-size: 11px;" onclick="setPatchCheckInNow()">Now</button>
-                                <button type="button" class="btn-secondary" style="padding: 1px 6px; font-size: 11px;" onclick="clearPatchCheckIn()">Clear</button>
+                                <button type="button" class="btn-secondary" style="padding: 1px 6px; font-size: 11px;" data-click="setPatchCheckInNow">Now</button>
+                                <button type="button" class="btn-secondary" style="padding: 1px 6px; font-size: 11px;" data-click="clearPatchCheckIn">Clear</button>
                             </div>
                         </div>
-                        <input type="datetime-local" id="patch-checkin-time" onchange="updatePatchHours()" class="form-input" style="font-size: 12.5px;">
+                        <input type="datetime-local" id="patch-checkin-time" data-change="updatePatchHours" class="form-input" style="font-size: 12.5px;">
                     </div>
 
                     <div class="form-group" style="margin-bottom: 16px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                             <label class="form-label" style="margin: 0; font-size: 12.5px;" for="patch-checkout-time">Check-Out Time</label>
                             <div style="display: flex; gap: 4px;">
-                                <button type="button" class="btn-secondary" style="padding: 1px 6px; font-size: 11px;" onclick="setPatchCheckOutNow()">Now</button>
-                                <button type="button" class="btn-secondary" style="padding: 1px 6px; font-size: 11px;" onclick="clearPatchCheckOut()">Clear</button>
+                                <button type="button" class="btn-secondary" style="padding: 1px 6px; font-size: 11px;" data-click="setPatchCheckOutNow">Now</button>
+                                <button type="button" class="btn-secondary" style="padding: 1px 6px; font-size: 11px;" data-click="clearPatchCheckOut">Clear</button>
                             </div>
                         </div>
-                        <input type="datetime-local" id="patch-checkout-time" onchange="updatePatchHours()" class="form-input" style="font-size: 12.5px;">
+                        <input type="datetime-local" id="patch-checkout-time" data-change="updatePatchHours" class="form-input" style="font-size: 12.5px;">
                     </div>
 
                     <!-- Optional Remarks -->
@@ -290,7 +292,7 @@
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn-secondary" onclick="closePatchAttendanceModal()">Cancel</button>
+                    <button type="button" class="btn-secondary" data-click="closePatchAttendanceModal">Cancel</button>
                     <button type="submit" class="primary-btn" id="patch-submit-btn">Save Changes</button>
                 </div>
             </form>
@@ -322,10 +324,10 @@
     </nav>
 
     <!-- ADMIN PROFILE BOTTOM SHEET MODAL -->
-    <div id="admin-modal-overlay" class="admin-sheet-overlay" onclick="handleAdminOverlayClick(event)">
+    <div id="admin-modal-overlay" class="admin-sheet-overlay" data-click="handleAdminOverlayClick" data-args='["$event"]'>
         <div class="admin-sheet-container" role="dialog" aria-modal="true" aria-labelledby="admin-sheet-title">
             <!-- Drag Handle -->
-            <div class="sheet-handle-bar" onclick="closeAdminModal()">
+            <div class="sheet-handle-bar" data-click="closeAdminModal">
                 <div class="sheet-drag-pill"></div>
             </div>
 
@@ -335,7 +337,7 @@
                     <h2 id="admin-sheet-title">Admin Profile</h2>
                     <p>Manage appearance and session</p>
                 </div>
-                <button class="sheet-close-btn" onclick="closeAdminModal()" aria-label="Close Profile Modal">
+                <button class="sheet-close-btn" data-click="closeAdminModal" aria-label="Close Profile Modal">
                     <i data-lucide="x"></i>
                 </button>
             </div>
@@ -386,7 +388,7 @@
                 <!-- Theme Toggle Row -->
                 <div class="admin-preferences-section">
                     <h4 class="sheet-section-title">Preferences</h4>
-                    <div class="theme-switch-row" onclick="toggleTheme()" style="cursor: pointer;">
+                    <div class="theme-switch-row" data-click="toggleTheme" style="cursor: pointer;">
                         <div class="theme-switch-info">
                             <div class="theme-switch-icon">
                                 <i data-lucide="moon" id="modal-theme-icon-moon"></i>
@@ -416,6 +418,7 @@
 
     <script src="../../js/config.js"></script>
     <script src="../../js/utils.js"></script>
+    <script src="../../js/ui.js"></script>
     <script src="../../js/api.js"></script>
     <script src="../../js/auth.js"></script>
     <script src="main.js"></script>

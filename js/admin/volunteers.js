@@ -2,7 +2,7 @@
 // VOLUNTEERS.JS (Admin Volunteer Directory)
 // ==========================================
 
-const { esc, jsArg } = Utils;
+const { esc } = Utils;
 const PAGE_SIZE = 50;
 
 let currentViewingUser = null;
@@ -46,7 +46,7 @@ function renderTable(dataToRender) {
         const joinedDate = vol.created_at ? new Date(vol.created_at).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : '--';
 
         return `
-        <tr onclick="viewProfile(${jsArg(vol.user_id)})" onkeydown="if (event.key === 'Enter') this.click()" tabindex="0" style="cursor: pointer;">
+        <tr data-click="viewProfile" data-args="${Utils.args(vol.user_id)}" data-enter tabindex="0" style="cursor: pointer;">
             <td class="col-volunteer">
                 <div class="volunteer-name-cell">
                     <span class="volunteer-name-text" style="font-weight: 600; color: var(--text-main); ${!vol.is_active ? 'text-decoration: line-through; color: var(--text-muted);' : ''}">${esc(fullName || 'Anonymous')}</span>
@@ -140,6 +140,10 @@ window.viewProfile = async function(userId) {
             medicalElement.classList.remove('font-red', 'font-bold');
         }
 
+        if (user.is_restricted) document.getElementById('modal-blood').textContent = 'Hidden';
+        document.getElementById('modal-restricted-note').hidden = !user.is_restricted;
+        document.getElementById('modal-emergency-card').hidden = Boolean(user.is_restricted);
+
         // Card 4: Tags helper
         const renderTags = (arr, elementId) => {
             const container = document.getElementById(elementId);
@@ -194,7 +198,7 @@ window.viewProfile = async function(userId) {
                     <td style="padding: 10px; color: ${statusColor}; font-weight: 600;">${esc(status.toUpperCase())}</td>
                     <td style="padding: 10px; font-weight: 600;">${hours} hrs</td>
                     <td style="padding: 10px; text-align: right;">
-                        <button type="button" class="btn-secondary" style="padding: 3px 8px; font-size: 11.5px; display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; cursor: pointer;" onclick="openPatchAttendanceModal(event, ${index})" title="Adjust hours or status (PATCH)">
+                        <button type="button" class="btn-secondary" style="padding: 3px 8px; font-size: 11.5px; display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; cursor: pointer;" data-click="openPatchAttendanceModal" data-args="${Utils.args('$event', index)}" title="Adjust hours or status (PATCH)">
                             <i data-lucide="edit-3" style="width: 12px; height: 12px;"></i> Adjust
                         </button>
                     </td>
@@ -221,17 +225,18 @@ window.viewProfile = async function(userId) {
             document.getElementById('modal-body-content').appendChild(actionContainer);
         }
 
-        const actionButton = (action, icon, label, color) => `
-            <button type="button" class="btn-secondary" style="color: ${color};" onclick="${action}">
+        const actionButton = (action, args, icon, label, color) => `
+            <button type="button" class="btn-secondary" style="color: ${color};" data-click="${action}" data-args="${args}">
                 <i data-lucide="${icon}" style="width: 14px; height: 14px; display: inline; margin-bottom: -2px;"></i> ${label}
             </button>`;
-        if (user.role === 'admin') {
+        // Coordinators cannot change accounts
+        if (user.role === 'admin' || ApiClient.getUser()?.adminLevel === 'coordinator') {
             actionContainer.innerHTML = '';
         } else if (user.is_active) {
-            actionContainer.innerHTML = actionButton('openEditContactModal()', 'user-pen', 'Edit Name & Contact', 'var(--text-main)')
-                + ' ' + actionButton(`deactivateVolunteer(${jsArg(user.user_id)}, ${jsArg(fullName)})`, 'user-x', 'Deactivate Volunteer', '#EF4444');
+            actionContainer.innerHTML = actionButton('openEditContactModal', Utils.args(), 'user-pen', 'Edit Name & Contact', 'var(--text-main)')
+                + ' ' + actionButton('deactivateVolunteer', Utils.args(user.user_id, fullName), 'user-x', 'Deactivate Volunteer', '#EF4444');
         } else {
-            actionContainer.innerHTML = actionButton(`reactivateVolunteer(${jsArg(user.user_id)}, ${jsArg(fullName)})`, 'user-check', 'Reactivate Volunteer', '#10B981');
+            actionContainer.innerHTML = actionButton('reactivateVolunteer', Utils.args(user.user_id, fullName), 'user-check', 'Reactivate Volunteer', '#10B981');
         }
 
         // Reveal content
@@ -246,26 +251,26 @@ window.viewProfile = async function(userId) {
 
 // 5. Handle Deactivation API Call
 window.deactivateVolunteer = async function(userId, name) {
-    if(!confirm(`WARNING: Are you sure you want to deactivate ${name}?\n\nThey can no longer sign in and are withdrawn from all upcoming events. You can reactivate the account later, but not the withdrawn registrations.`)) return;
+    if(!await Dialog.confirm(`Are you sure you want to deactivate ${name}?\n\nThey can no longer sign in and are withdrawn from all upcoming events. You can reactivate the account later, but not the withdrawn registrations.`, { okLabel: 'Deactivate', danger: true })) return;
     
     try {
         await ApiClient.request(`/admin/volunteers/${userId}`, 'DELETE');
-        alert(`${name}'s account has been successfully deactivated.`);
+        Dialog.toast(`${name}'s account has been successfully deactivated.`);
         window.closeModal();
         loadVolunteers(); // Refresh table so they show up grayed out
     } catch (error) {
-        alert(`Failed to deactivate: ${error.message}`);
+        Dialog.alert(`Failed to deactivate: ${error.message}`);
     }
 }
 
 window.reactivateVolunteer = async function(userId, name) {
-    if (!confirm(`Reactivate ${name}? They can sign in again with their old password.`)) return;
+    if (!await Dialog.confirm(`Reactivate ${name}? They can sign in again with their old password.`)) return;
     try {
         await ApiClient.request(`/admin/volunteers/${userId}/reactivate`, 'POST');
         await window.viewProfile(userId);
         loadVolunteers();
     } catch (error) {
-        alert(`Failed to reactivate: ${error.message}`);
+        Dialog.alert(`Failed to reactivate: ${error.message}`);
     }
 };
 
@@ -299,7 +304,7 @@ window.saveContact = async function(e) {
         await window.viewProfile(userId);
         loadVolunteers();
     } catch (error) {
-        alert(`Failed to save: ${error.message}`);
+        Dialog.alert(`Failed to save: ${error.message}`);
     } finally {
         button.disabled = false;
     }
@@ -397,7 +402,7 @@ window.savePatchAttendance = async function(e) {
     const remarksVal = document.getElementById('patch-remarks')?.value?.trim();
 
     if (!eventId || !regId) {
-        alert("Missing event or registration identifier for this record.");
+        Dialog.alert("Missing event or registration identifier for this record.");
         return;
     }
 
@@ -429,7 +434,7 @@ window.savePatchAttendance = async function(e) {
         }
         loadVolunteers();
     } catch (err) {
-        alert(`Failed to update attendance record: ${err.message}`);
+        Dialog.alert(`Failed to update attendance record: ${err.message}`);
     } finally {
         if (submitBtn) {
             submitBtn.disabled = false;
@@ -439,4 +444,12 @@ window.savePatchAttendance = async function(e) {
 };
 
 // 7. Initialize Data on Load
-document.addEventListener('DOMContentLoaded', () => ApiClient.getToken() && loadVolunteers(1));
+document.addEventListener('DOMContentLoaded', () => ApiClient.isSignedIn() && loadVolunteers(1));
+
+// Called from the HTML (see js/ui.js)
+Actions.allow(
+    'clearPatchCheckIn', 'clearPatchCheckOut', 'closeEditContactModal', 'closeModal', 'closePatchAttendanceModal',
+    'deactivateVolunteer', 'openEditContactModal', 'openPatchAttendanceModal', 'reactivateVolunteer', 'saveContact',
+    'savePatchAttendance', 'setPatchCheckInNow', 'setPatchCheckOutNow', 'setPatchHoursPreset', 'updatePatchHours',
+    'viewProfile',
+);

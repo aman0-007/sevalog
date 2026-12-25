@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 const { mockApi } = require('./mock-api');
 
 const PAGES = {
-    guest: ['index', 'offline', ...['about', 'opportunities', 'impact', 'join-us', 'login', 'forgot-password', 'reset-password', 'verify', '404', 'admin/login'].map((p) => `frontend/${p}`)],
+    guest: ['index', 'offline', ...['about', 'opportunities', 'impact', 'join-us', 'login', 'forgot-password', 'reset-password', 'verify', 'verify-email', 'privacy', '404', 'admin/login'].map((p) => `frontend/${p}`)],
     volunteer: ['dashboard', 'my-events', 'volunteer-tasks', 'community', 'documents'].map((p) => `frontend/volunteer/${p}`),
     admin: ['admin', 'events', 'volunteers', 'admin-tasks', 'gallery'].map((p) => `frontend/admin/${p}`),
 };
@@ -23,9 +23,8 @@ for (const [role, pages] of Object.entries(PAGES)) {
                     overflow: document.documentElement.scrollWidth - width,
                     unlabelled: [...document.querySelectorAll('input:not([type=hidden]), select, textarea')]
                         .filter((e) => !e.labels?.length && !e.getAttribute('aria-label')).map((e) => e.id || e.name),
-                    missingHandlers: [...document.querySelectorAll('*')].flatMap((e) => [...e.attributes])
-                        .filter((a) => a.name.startsWith('on')).map((a) => /^\s*(\w+)\(/.exec(a.value)?.[1])
-                        .filter((name) => name && !['if'].includes(name) && typeof window[name] !== 'function'),
+                    missingHandlers: [...document.querySelectorAll('*')].flatMap((e) => ['click', 'change', 'input', 'submit'].map((type) => e.dataset[type]))
+                        .filter((name) => name && !(Actions.isAllowed(name) && typeof window[name] === 'function')),
                     namelessButtons: [...document.querySelectorAll('button')]
                         .filter((e) => !e.textContent.trim() && !e.getAttribute('aria-label') && !e.title).map((e) => e.outerHTML.slice(0, 120)),
                 };

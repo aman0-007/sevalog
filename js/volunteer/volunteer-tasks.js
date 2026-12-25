@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     let globalTasks = [];
 
     // 1. Initialize Auth Check
-    if (!ApiClient.getToken()) return; // auth.js redirects
+    if (!ApiClient.isSignedIn()) return; // auth.js redirects
     const currentUserId = ApiClient.getUser()?.userId;
 
     // 2. Tab Navigation Logic
@@ -370,3 +370,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Boot Up: Fetch Tasks
     loadTasks();
 });
+
+// Called from the HTML (see js/ui.js)
+Actions.allow(
+    'closeTaskModal',
+);

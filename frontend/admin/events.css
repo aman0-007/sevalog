@@ -815,3 +815,5 @@ input:checked + .toggle-slider:before {
         min-width: 680px;
     }
 }
+
+.btn-archive:hover { border-color: var(--accent) !important; color: var(--accent) !important; }

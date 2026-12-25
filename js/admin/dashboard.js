@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 1. Strict Security & Role Check
     // ==========================================
     const user = ApiClient.getUser();
-    if (!ApiClient.getToken() || user?.role !== 'admin') return; // auth.js redirects
+    if (!ApiClient.isSignedIn() || user?.role !== 'admin') return; // auth.js redirects
 
     // ==========================================
     // 2. Initialize Dashboard Data

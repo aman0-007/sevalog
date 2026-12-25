@@ -2,17 +2,15 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <!-- Same rule as in server/app.js, for web servers that do not send it -->
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Gallery Management | SevaLog</title>
     <link rel="stylesheet" href="layout.css">
     <link rel="stylesheet" href="events.css"> <link rel="stylesheet" href="gallery.css">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@1.96.0/dist/umd/lucide.min.js" integrity="sha384-pCpzBAhbUvzob+JhWwO2IDuVvjbxosYZPe/7lSsOKZkaFA1ZrCfu4oSgZrj69AXt" crossorigin="anonymous"></script>
-    <script>
-        if (localStorage.getItem('theme') === 'dark' || (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            document.documentElement.setAttribute('data-theme', 'dark');
-        }
-    </script>
+    <script src="/assets/vendor/lucide.min.js"></script>
+    <script src="/js/theme.js"></script>
 
     <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
     <!-- PWA Manifest -->
@@ -40,7 +38,7 @@
             </div>
             
             <div class="header-right">
-                <button class="header-admin-btn" id="admin-profile-btn" onclick="openAdminModal()" title="Admin Profile" aria-label="Open Admin Profile">
+                <button class="header-admin-btn" id="admin-profile-btn" data-click="openAdminModal" title="Admin Profile" aria-label="Open Admin Profile">
                     <div class="header-admin-avatar" id="header-user-avatar">M</div>
                 </button>
             </div>
@@ -50,7 +48,7 @@
 
             <div class="content-wrapper">
                 <div class="page-header page-header-fab-container" style="display: flex; justify-content: flex-end; margin-bottom: 20px;">
-                    <button class="primary-btn mobile-fab-btn" onclick="openModal()" title="Post Activity">
+                    <button class="primary-btn mobile-fab-btn" data-click="openModal" title="Post Activity">
                         <i data-lucide="upload-cloud"></i> <span>Post Activity</span>
                     </button>
                 </div>
@@ -66,17 +64,17 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h2>New Activity Post</h2>
-                <button class="icon-btn close-modal-btn" onclick="closeModal()" aria-label="Close modal"><i data-lucide="x"></i></button>
+                <button class="icon-btn close-modal-btn" data-click="closeModal" aria-label="Close modal"><i data-lucide="x"></i></button>
             </div>
             
             <form id="activityForm">
                 <div class="modal-body">
                     <div class="form-group full" style="margin-bottom: 16px;">
                         <label class="form-label" for="file-input">Activity Image</label>
-                        <div class="image-upload-zone" role="button" tabindex="0" aria-label="Choose a photo" onclick="document.getElementById('file-input').click()" onkeydown="if (event.key === 'Enter') this.click()">
+                        <div class="image-upload-zone" role="button" tabindex="0" aria-label="Choose a photo" data-click="chooseFile" data-enter>
                             <i data-lucide="image-plus" style="width: 32px; height: 32px; margin-bottom: 8px; color: var(--text-muted);"></i>
                             <p style="font-size: 13px; color: var(--text-muted);">Click to upload photo</p>
-                            <input type="file" id="file-input" hidden accept="image/jpeg,image/png,image/webp" onchange="previewImage(event)">
+                            <input type="file" id="file-input" hidden accept="image/jpeg,image/png,image/webp" data-change="previewImage" data-args='["$event"]'>
                             <img id="image-preview" alt="Preview">
                         </div>
                     </div>
@@ -107,7 +105,7 @@
                 </div>
 
                 <div class="form-actions">
-                    <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
+                    <button type="button" class="btn-secondary" data-click="closeModal">Cancel</button>
                     <button type="submit" class="primary-btn" id="submit-btn">Publish Post</button>
                 </div>
             </form>
@@ -139,10 +137,10 @@
     </nav>
 
     <!-- ADMIN PROFILE BOTTOM SHEET MODAL -->
-    <div id="admin-modal-overlay" class="admin-sheet-overlay" onclick="handleAdminOverlayClick(event)">
+    <div id="admin-modal-overlay" class="admin-sheet-overlay" data-click="handleAdminOverlayClick" data-args='["$event"]'>
         <div class="admin-sheet-container" role="dialog" aria-modal="true" aria-labelledby="admin-sheet-title">
             <!-- Drag Handle -->
-            <div class="sheet-handle-bar" onclick="closeAdminModal()">
+            <div class="sheet-handle-bar" data-click="closeAdminModal">
                 <div class="sheet-drag-pill"></div>
             </div>
 
@@ -152,7 +150,7 @@
                     <h2 id="admin-sheet-title">Admin Profile</h2>
                     <p>Manage appearance and session</p>
                 </div>
-                <button class="sheet-close-btn" onclick="closeAdminModal()" aria-label="Close Profile Modal">
+                <button class="sheet-close-btn" data-click="closeAdminModal" aria-label="Close Profile Modal">
                     <i data-lucide="x"></i>
                 </button>
             </div>
@@ -203,7 +201,7 @@
                 <!-- Theme Toggle Row -->
                 <div class="admin-preferences-section">
                     <h4 class="sheet-section-title">Preferences</h4>
-                    <div class="theme-switch-row" onclick="toggleTheme()" style="cursor: pointer;">
+                    <div class="theme-switch-row" data-click="toggleTheme" style="cursor: pointer;">
                         <div class="theme-switch-info">
                             <div class="theme-switch-icon">
                                 <i data-lucide="moon" id="modal-theme-icon-moon"></i>
@@ -233,6 +231,7 @@
 
     <script src="../../js/config.js"></script>
     <script src="../../js/utils.js"></script>
+    <script src="../../js/ui.js"></script>
     <script src="../../js/api.js"></script>
     <script src="../../js/auth.js"></script>
     <script src="main.js"></script>

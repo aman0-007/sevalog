@@ -258,7 +258,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <i data-lucide="${escapeHTML(icon)}"></i>
                     </div>
                     <div class="rank-name">${escapeHTML(rank.rank_name)}</div>
-                    <div class="rank-criteria">${hours === 0 ? 'Entry Level &bull; 0 hrs' : `Requires ${hours}+ audited hrs`}</div>
+                    <div class="rank-criteria">${hours === 0 ? 'Entry Level &bull; 0 hrs' : `Requires ${hours}+ hrs`}</div>
                     <div class="rank-volunteer-count">
                         <span>Volunteers</span>
                         <strong style="color: ${count > 0 ? hex : 'var(--text-muted)'};">${count} active</strong>

@@ -2,7 +2,7 @@
 // TASKS.JS (Admin Task Management & Role Logic)
 // ==========================================
 
-const { esc: escapeHTML, linkify, jsArg } = Utils;
+const { esc: escapeHTML, linkify } = Utils;
 
 let allTasks = [];
 let currentActiveTaskId = null;
@@ -17,7 +17,7 @@ const COLUMNS = [
 ];
 
 document.addEventListener('DOMContentLoaded', async () => {
-    if (!ApiClient.getToken()) return; // auth.js redirects
+    if (!ApiClient.isSignedIn()) return; // auth.js redirects
 
     // 2. Initialize Data non-blockingly
     // Show immediate loading indicator on Kanban board
@@ -140,7 +140,7 @@ async function fetchTasks() {
                     <i data-lucide="alert-circle" style="width: 28px; height: 28px; margin: 0 auto 10px auto; display: block;"></i>
                     <p style="font-weight: 700; margin-bottom: 6px;">Failed to load tasks</p>
                     <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">${escapeHTML(error.message || 'Connection error with task server')}</p>
-                    <button type="button" class="primary-btn" onclick="fetchTasks()" style="margin: 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; font-size: 13px;">
+                    <button type="button" class="primary-btn" data-click="fetchTasks" style="margin: 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; font-size: 13px;">
                         <i data-lucide="refresh-cw" style="width: 14px; height: 14px;"></i> Retry
                     </button>
                 </div>
@@ -248,7 +248,7 @@ window.openEditTaskModal = async function(taskId) {
     try {
         const res = await ApiClient.request(`/admin/tasks/${taskId}`, 'GET');
         const task = res.data;
-        if (!task) return alert("Task not found.");
+        if (!task) return Dialog.alert("Task not found.");
 
         const titleEl = document.getElementById('taskModalTitle');
         if (titleEl) titleEl.innerText = "Edit Task Details";
@@ -272,7 +272,7 @@ window.openEditTaskModal = async function(taskId) {
 
         document.getElementById('createTaskModal').classList.add('active');
     } catch (err) {
-        alert("Failed to load task for editing: " + err.message);
+        Dialog.alert("Failed to load task for editing: " + err.message);
     }
 };
 
@@ -285,14 +285,14 @@ window.openEditTaskFromModal = function() {
 
 window.confirmDeleteTaskFromModal = async function() {
     if (!currentActiveTaskId) return;
-    if (!confirm("Are you sure you want to delete this task? This cannot be undone.")) return;
+    if (!await Dialog.confirm("Are you sure you want to delete this task? This cannot be undone.", { okLabel: 'Delete Task', danger: true })) return;
     try {
         await ApiClient.request(`/admin/tasks/${currentActiveTaskId}`, 'DELETE');
-        alert("Task deleted successfully.");
+        Dialog.toast("Task deleted successfully.");
         closeTaskDetailsModal();
         await fetchTasks();
     } catch (err) {
-        alert("Failed to delete task: " + err.message);
+        Dialog.alert("Failed to delete task: " + err.message);
     }
 };
 
@@ -350,8 +350,8 @@ function renderTaskDetailData(task) {
                 <h3 style="font-size: 14px; font-weight: 600; margin-bottom: 12px;">My Progress</h3>
                 <textarea id="my-volunteer-remarks" class="form-input" rows="2" placeholder="Add notes about your progress (Optional)..." style="width: 100%;"></textarea>
                 <div class="action-row">
-                    ${task.status === 'assigned' ? `<button class="btn-warning" onclick="handleTaskAction(${jsArg(task.task_id)}, 'progress', 'in_progress')">Start Work</button>` : ''}
-                    ${task.status === 'in_progress' ? `<button class="btn-success" onclick="handleTaskAction(${jsArg(task.task_id)}, 'progress', 'pending_verification')">Submit for Review</button>` : ''}
+                    ${task.status === 'assigned' ? `<button class="btn-warning" data-click="handleTaskAction" data-args="${Utils.args(task.task_id, 'progress', 'in_progress')}">Start Work</button>` : ''}
+                    ${task.status === 'in_progress' ? `<button class="btn-success" data-click="handleTaskAction" data-args="${Utils.args(task.task_id, 'progress', 'pending_verification')}">Submit for Review</button>` : ''}
                 </div>
             `;
         }
@@ -375,10 +375,10 @@ function renderTaskDetailData(task) {
 
             actionHtml += `
                 <div class="action-row">
-                    ${task.status === 'pending_verification' ? `<button class="btn-success" onclick="handleTaskAction(${jsArg(task.task_id)}, 'status', 'completed')"><i data-lucide="check-circle" style="width:14px; height:14px; display:inline; margin-bottom:-2px;"></i> Approve & Complete</button>` : ''}
-                    ${task.status !== 'pending_verification' ? `<button class="primary-btn" onclick="handleTaskAction(${jsArg(task.task_id)}, 'status', 'completed')">Force Complete</button>` : ''}
-                    ${task.status === 'pending_verification' ? `<button class="btn-warning" onclick="handleTaskAction(${jsArg(task.task_id)}, 'status', 'in_progress')">Send Back for Rework</button>` : ''}
-                    <button class="btn-danger-outline" onclick="handleTaskAction(${jsArg(task.task_id)}, 'status', 'cancelled')">Cancel Task</button>
+                    ${task.status === 'pending_verification' ? `<button class="btn-success" data-click="handleTaskAction" data-args="${Utils.args(task.task_id, 'status', 'completed')}"><i data-lucide="check-circle" style="width:14px; height:14px; display:inline; margin-bottom:-2px;"></i> Approve & Complete</button>` : ''}
+                    ${task.status !== 'pending_verification' ? `<button class="primary-btn" data-click="handleTaskAction" data-args="${Utils.args(task.task_id, 'status', 'completed')}">Force Complete</button>` : ''}
+                    ${task.status === 'pending_verification' ? `<button class="btn-warning" data-click="handleTaskAction" data-args="${Utils.args(task.task_id, 'status', 'in_progress')}">Send Back for Rework</button>` : ''}
+                    <button class="btn-danger-outline" data-click="handleTaskAction" data-args="${Utils.args(task.task_id, 'status', 'cancelled')}">Cancel Task</button>
                 </div>
             `;
         }
@@ -464,7 +464,7 @@ document.getElementById('createTaskForm').addEventListener('submit', async (e) =
         closeCreateTaskModal();
         await fetchTasks();
     } catch (err) {
-        alert("Operation failed: " + err.message);
+        Dialog.alert("Operation failed: " + err.message);
     } finally {
         if (document.getElementById('task-editing-id').value) {
             btn.innerText = "Save Task Changes";
@@ -480,10 +480,10 @@ window.handleTaskAction = async function(taskId, actionType, newStatus) {
     const isRework = actionType === 'status' && newStatus === 'in_progress';
     const remarksField = document.getElementById('my-admin-remarks');
     if (isRework && !remarksField.value.trim()) {
-        alert('Please write in the remarks what needs to be changed.');
+        await Dialog.alert('Please write in the remarks what needs to be changed.');
         return remarksField.focus();
     }
-    if (!confirm(isRework ? 'Send this task back for rework?' : `Mark this task as ${newStatus.replaceAll('_', ' ')}?`)) return;
+    if (!await Dialog.confirm(isRework ? 'Send this task back for rework?' : `Mark this task as ${newStatus.replaceAll('_', ' ')}?`)) return;
 
     try {
         if (actionType === 'progress') {
@@ -500,7 +500,7 @@ window.handleTaskAction = async function(taskId, actionType, newStatus) {
             if (newStatus === 'completed') {
                 const hoursInput = document.getElementById('task-award-hours')?.value;
                 if (!hoursInput || isNaN(parseFloat(hoursInput)) || parseFloat(hoursInput) < 0) {
-                    alert("Validation Error: Please enter a valid number of hours to award before completing this task.");
+                    Dialog.alert("Please enter a valid number of hours to award before completing this task.");
                     return; // Stop execution
                 }
                 payload.hours_awarded = parseFloat(hoursInput);
@@ -513,6 +513,12 @@ window.handleTaskAction = async function(taskId, actionType, newStatus) {
         await openTaskDetailsModal(taskId); 
         fetchTasks(); 
     } catch (e) {
-        alert("Action failed: " + e.message);
+        Dialog.alert("Action failed: " + e.message);
     }
 }
+
+// Called from the HTML (see js/ui.js)
+Actions.allow(
+    'closeCreateTaskModal', 'closeTaskDetailsModal', 'confirmDeleteTaskFromModal', 'fetchTasks', 'handleTaskAction',
+    'openCreateTaskModal', 'openEditTaskFromModal',
+);

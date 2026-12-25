@@ -2,10 +2,12 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <!-- Same rule as in server/app.js, for web servers that do not send it -->
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Community Hub | SevaLog</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@1.96.0/dist/umd/lucide.min.js" integrity="sha384-pCpzBAhbUvzob+JhWwO2IDuVvjbxosYZPe/7lSsOKZkaFA1ZrCfu4oSgZrj69AXt" crossorigin="anonymous"></script>
+    <script src="/assets/vendor/lucide.min.js"></script>
     
     <link rel="stylesheet" href="../public-layout.css">
     <link rel="stylesheet" href="volunteer-layout.css">
@@ -25,32 +27,6 @@
     <meta name="theme-color" content="#3B82F6">
 
     <!-- Immediate Mobile Tab Switcher: Guarantees zero-latency interaction in PWA -->
-    <script>
-        function switchCommunityTab(target) {
-            const grid = document.getElementById('community-grid');
-            const feedBtn = document.getElementById('tab-btn-feed');
-            const lbBtn = document.getElementById('tab-btn-leaderboard');
-            if (!grid) return;
-
-            if (target === 'leaderboard') {
-                grid.classList.remove('show-feed');
-                grid.classList.add('show-leaderboard');
-                if (feedBtn) { feedBtn.classList.remove('active'); feedBtn.setAttribute('aria-selected', 'false'); }
-                if (lbBtn) { lbBtn.classList.add('active'); lbBtn.setAttribute('aria-selected', 'true'); }
-            } else {
-                grid.classList.remove('show-leaderboard');
-                grid.classList.add('show-feed');
-                if (lbBtn) { lbBtn.classList.remove('active'); lbBtn.setAttribute('aria-selected', 'false'); }
-                if (feedBtn) { feedBtn.classList.add('active'); feedBtn.setAttribute('aria-selected', 'true'); }
-            }
-
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-            if (typeof window.onCommunityTabSwitched === 'function') {
-                window.onCommunityTabSwitched(target);
-            }
-        }
-        window.switchCommunityTab = switchCommunityTab;
-    </script>
 </head>
 <body>
     <div class="app-content">
@@ -67,7 +43,7 @@
             <div class="header-right">
                 <span id="welcome-text" style="display:none;"></span>
                 <span id="user-name-top" style="display:none;"></span>
-                <button class="header-admin-btn" id="volunteer-profile-btn" onclick="openAdminModal()" title="Volunteer Profile" aria-label="Open Volunteer Profile">
+                <button class="header-admin-btn" id="volunteer-profile-btn" data-click="openAdminModal" title="Volunteer Profile" aria-label="Open Volunteer Profile">
                     <div class="header-admin-avatar" id="header-user-avatar"><span id="user-initial">V</span></div>
                 </button>
             </div>
@@ -77,11 +53,11 @@
             
             <!-- MOBILE VIEW TOGGLE TABS (Clean switch on mobile, hidden on desktop) -->
             <div class="community-mobile-tabs" id="community-mobile-tabs" role="tablist" aria-label="Community sections">
-                <button type="button" class="comm-mobile-tab-btn active" data-target="feed" id="tab-btn-feed" onclick="switchCommunityTab('feed')" role="tab" aria-selected="true" aria-controls="feed-column">
+                <button type="button" class="comm-mobile-tab-btn active" data-target="feed" id="tab-btn-feed" data-click="switchCommunityTab" data-args='["feed"]' role="tab" aria-selected="true" aria-controls="feed-column">
                     <i data-lucide="activity"></i>
                     <span>Live Stream</span>
                 </button>
-                <button type="button" class="comm-mobile-tab-btn" data-target="leaderboard" id="tab-btn-leaderboard" onclick="switchCommunityTab('leaderboard')" role="tab" aria-selected="false" aria-controls="leaderboard-column">
+                <button type="button" class="comm-mobile-tab-btn" data-target="leaderboard" id="tab-btn-leaderboard" data-click="switchCommunityTab" data-args='["leaderboard"]' role="tab" aria-selected="false" aria-controls="leaderboard-column">
                     <i data-lucide="trophy"></i>
                     <span>Top Changemakers</span>
                 </button>
@@ -152,10 +128,10 @@
     </nav>
 
     <!-- VOLUNTEER PROFILE BOTTOM SHEET MODAL (MATCHING ADMIN SIDE) -->
-    <div id="admin-modal-overlay" class="admin-sheet-overlay" onclick="handleAdminOverlayClick(event)">
+    <div id="admin-modal-overlay" class="admin-sheet-overlay" data-click="handleAdminOverlayClick" data-args='["$event"]'>
         <div class="admin-sheet-container" role="dialog" aria-modal="true" aria-labelledby="admin-sheet-title">
             <!-- Drag Handle -->
-            <div class="sheet-handle-bar" onclick="closeAdminModal()">
+            <div class="sheet-handle-bar" data-click="closeAdminModal">
                 <div class="sheet-drag-pill"></div>
             </div>
 
@@ -165,7 +141,7 @@
                     <h2 id="admin-sheet-title">Volunteer Profile</h2>
                     <p>Manage appearance and session</p>
                 </div>
-                <button class="sheet-close-btn" onclick="closeAdminModal()" aria-label="Close Profile Modal">
+                <button class="sheet-close-btn" data-click="closeAdminModal" aria-label="Close Profile Modal">
                     <i data-lucide="x"></i>
                 </button>
             </div>
@@ -218,7 +194,7 @@
                     <h4 class="sheet-section-title">Preferences</h4>
                     <div style="display: flex; flex-direction: column; gap: 10px;">
                         <!-- Theme Toggle Row -->
-                        <div class="theme-switch-row" onclick="toggleTheme()" style="cursor: pointer;">
+                        <div class="theme-switch-row" data-click="toggleTheme" style="cursor: pointer;">
                             <div class="theme-switch-info">
                                 <div class="theme-switch-icon">
                                     <i data-lucide="moon" id="modal-theme-icon-moon"></i>
@@ -235,7 +211,7 @@
                         </div>
 
                         <!-- Account Settings Row (Similar to Theme Switcher) -->
-                        <div class="account-settings-row" onclick="openVolunteerSettingsModal()" id="open-settings-modal-btn" role="button" tabindex="0" style="cursor: pointer;">
+                        <div class="account-settings-row" data-click="openVolunteerSettingsModal" id="open-settings-modal-btn" role="button" tabindex="0" style="cursor: pointer;">
                             <div class="theme-switch-info">
                                 <div class="theme-switch-icon">
                                     <i data-lucide="user-cog"></i>
@@ -265,6 +241,7 @@
 
     <script src="../../js/config.js"></script>
     <script src="../../js/utils.js"></script>
+    <script src="../../js/ui.js"></script>
     <script src="../../js/api.js"></script>
     <script src="../../js/auth.js"></script>
     <script src="../public-main.js"></script>

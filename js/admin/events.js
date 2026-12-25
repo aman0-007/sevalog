@@ -2,7 +2,7 @@
 // ADMIN EVENTS.JS (Master Controller)
 // ==========================================
 
-const { esc, jsArg } = Utils;
+const { esc } = Utils;
 const PAGE_SIZE = 25;
 
 let searchTimeout = null;
@@ -158,7 +158,7 @@ async function loadEvents(page = eventsPage) {
             let quickActions = '';
             if (['upcoming', 'ongoing', 'published'].includes(primaryStatus) && (canCheckIn || canCheckOut)) {
                 quickActions += `
-                    <button onclick="event.stopPropagation(); openQRModal(${jsArg(ev.event_id)}, ${jsArg(ev.title)})" 
+                    <button data-click="openQRModal" data-args="${Utils.args(ev.event_id, ev.title)}" 
                             title="Launch Attendance Kiosk"
                             style="background: transparent; color: var(--primary, #3B82F6); border: 1px solid var(--primary, #3B82F6); padding: 6px 12px; border-radius: 6px; font-weight: 600; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
                         <i data-lucide="qr-code" style="width: 14px; height: 14px;"></i> Kiosk
@@ -166,7 +166,7 @@ async function loadEvents(page = eventsPage) {
             }
 
             return `
-            <tr onclick="openDetailsModal(${jsArg(ev.event_id)})" onkeydown="if (event.key === 'Enter' && event.target === this) this.click()" tabindex="0" style="cursor: pointer;">
+            <tr data-click="openDetailsModal" data-args="${Utils.args(ev.event_id)}" data-enter tabindex="0" style="cursor: pointer;">
                 <td style="font-weight: 600; min-width: 160px;">${esc(ev.title)}</td>
                 <td class="col-datetime-cell">
                     <div class="event-datetime-box">
@@ -352,7 +352,7 @@ function renderRoster(roster, dynamicStatus, eventId) {
 
         // Interactive Quick Status Override Dropdown
         const interactiveStatusHtml = `
-            <select aria-label="Attendance status of ${esc(vol.first_name)} ${esc(vol.last_name)}" onchange="updateVolunteerStatus(${jsArg(vol.user_id)}, this.value, ${jsArg(eventId)})" 
+            <select aria-label="Attendance status of ${esc(vol.first_name)} ${esc(vol.last_name)}" data-change="updateVolunteerStatus" data-args="${Utils.args(vol.user_id, '$value', eventId)}" 
                     style="font-size: 12px; font-weight: 600; color: ${color}; padding: 4px; background: ${color}10; border: 1px solid ${color}40; border-radius: 4px; outline: none; cursor: pointer; width: 100%;">
                 <option value="registered" ${status === 'registered' ? 'selected' : ''}>Registered</option>
                 <option value="present" ${status === 'present' ? 'selected' : ''}>Present</option>
@@ -376,7 +376,7 @@ function renderRoster(roster, dynamicStatus, eventId) {
             <td style="min-width: 110px;">${interactiveStatusHtml}</td>
             <td style="white-space: nowrap; font-size: 13px; font-weight: 500; color: var(--text-main);">${hoursDisplay}</td>
             <td style="text-align: right; white-space: nowrap;">
-                <button type="button" class="btn-secondary" style="padding: 4px 10px; font-size: 11.5px; display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; cursor: pointer;" onclick="openEditAttendanceModal(${jsArg(vol.user_id)}, ${jsArg(eventId)})" title="Edit status, check-in, and check-out">
+                <button type="button" class="btn-secondary" style="padding: 4px 10px; font-size: 11.5px; display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; cursor: pointer;" data-click="openEditAttendanceModal" data-args="${Utils.args(vol.user_id, eventId)}" title="Edit status, check-in, and check-out">
                     <i data-lucide="edit-3" style="width: 12px; height: 12px;"></i> Edit
                 </button>
             </td>
@@ -414,7 +414,7 @@ function renderLifecycleButtons(eventId, evData, dynamicStatus) {
     if (lifecycleContainer) lifecycleContainer.innerHTML = ''; 
     if (delBtn) delBtn.style.display = 'none';
 
-    const lifecycleCall = (action) => `fireLifecycleApi(${jsArg(eventId)}, '${action}', ${jsArg(evData.title)})`;
+    const lifecycleCall = (action) => `data-click="fireLifecycleApi" data-args="${Utils.args(eventId, action, evData.title)}"`;
     
     // Boundary Math
     const eventStart = Utils.eventMoment(evData, 'start_time');
@@ -428,10 +428,10 @@ function renderLifecycleButtons(eventId, evData, dynamicStatus) {
     if (evData.status === 'draft') {
         lifecycleContainer.innerHTML = `
             <div style="display: flex; gap: 8px; align-items: center;">
-                <button type="button" class="btn-secondary" style="padding: 6px 12px; border-radius: 6px; font-weight: 500; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" onclick="openEditEventModal(${jsArg(eventId)})">
+                <button type="button" class="btn-secondary" style="padding: 6px 12px; border-radius: 6px; font-weight: 500; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" data-click="openEditEventModal" data-args="${Utils.args(eventId)}">
                     <i data-lucide="edit-3" style="width: 14px; height: 14px;"></i> Edit
                 </button>
-                <button class="primary-btn" onclick="${lifecycleCall('publish')}">Publish Event</button>
+                <button class="primary-btn" ${lifecycleCall('publish')}>Publish Event</button>
             </div>
         `;
         if (delBtn) {
@@ -442,21 +442,20 @@ function renderLifecycleButtons(eventId, evData, dynamicStatus) {
         let buttonsHTML = `<div style="display: flex; gap: 8px; align-items: center;">`;
         
         buttonsHTML += `
-            <button type="button" class="btn-secondary" style="padding: 6px 12px; border-radius: 6px; font-weight: 500; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" onclick="openEditEventModal(${jsArg(eventId)})">
+            <button type="button" class="btn-secondary" style="padding: 6px 12px; border-radius: 6px; font-weight: 500; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" data-click="openEditEventModal" data-args="${Utils.args(eventId)}">
                 <i data-lucide="edit-3" style="width: 14px; height: 14px;"></i> Edit
             </button>
         `;
 
         // Complete Event manually
         if (now >= eventEnd) {
-            buttonsHTML += `<button class="primary-btn" style="background: #10B981; border:none;" onclick="${lifecycleCall('complete')}">Mark Completed</button>`;
+            buttonsHTML += `<button class="primary-btn" style="background: #10B981; border:none;" ${lifecycleCall('complete')}>Mark Completed</button>`;
         }
 
         // Cancel
         if (isMoreThan30MinsAway) {
             buttonsHTML += `
-                <button style="background: transparent; color: #EF4444; border: 1px solid rgba(239, 68, 68, 0.3); padding: 6px 12px; border-radius: 6px; font-weight: 500; font-size: 13px; cursor: pointer;" 
-                        onclick="confirmCancelEvent(${jsArg(eventId)}, ${jsArg(evData.title)})">
+                <button style="background: transparent; color: #EF4444; border: 1px solid rgba(239, 68, 68, 0.3); padding: 6px 12px; border-radius: 6px; font-weight: 500; font-size: 13px; cursor: pointer;" data-click="confirmCancelEvent" data-args="${Utils.args(eventId, evData.title)}">
                     <i data-lucide="x-circle" style="width: 14px; height: 14px; display:inline;"></i> Cancel
                 </button>
             `;
@@ -468,9 +467,7 @@ function renderLifecycleButtons(eventId, evData, dynamicStatus) {
         lifecycleContainer.innerHTML = `
             <button class="btn-archive" 
                     style="background: transparent; color: var(--text-main); border: 1px solid var(--border); padding: 5px 12px; border-radius: 6px; font-weight: 500; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" 
-                    onmouseover="this.style.borderColor='var(--accent)'; this.style.color='var(--accent)';" 
-                    onmouseout="this.style.borderColor='var(--border)'; this.style.color='var(--text-main)';"
-                    onclick="${lifecycleCall('archive')}">
+                    ${lifecycleCall('archive')}>
                 <i data-lucide="archive" style="width: 14px; height: 14px;"></i> Archive
             </button>`;
     } else if (['cancelled', 'archived'].includes(dynamicStatus)) {
@@ -484,14 +481,14 @@ function renderLifecycleButtons(eventId, evData, dynamicStatus) {
 // FIX 3: Master Lifecycle API Caller
 window.fireLifecycleApi = async function(eventId, action, currentTitle) {
     const actionText = action.toUpperCase();
-    if (!confirm(`Are you sure you want to ${actionText} "${currentTitle}"?`)) return;
+    if (!await Dialog.confirm(`Are you sure you want to ${actionText} "${currentTitle}"?`)) return;
 
     try {
         await ApiClient.request(`/admin/events/${eventId}/${action}`, 'POST');
         openDetailsModal(eventId);
         loadEvents(); 
     } catch (error) {
-        alert(`Failed to ${action}: ${error.message}`);
+        Dialog.alert(`Failed to ${action}: ${error.message}`);
     }
 }
 
@@ -504,7 +501,7 @@ const toLocalDatetimeString = Utils.toDateTimeInput;
 window.openEditAttendanceModal = function(volunteerId, eventId) {
     const vol = (currentActiveRoster || []).find(v => (v.user_id === volunteerId || v.volunteer_id === volunteerId || v.id === volunteerId));
     if (!vol) {
-        alert("Volunteer record not found in current roster.");
+        Dialog.alert("Volunteer record not found in current roster.");
         return;
     }
 
@@ -636,7 +633,7 @@ window.saveVolunteerAttendance = async function(e) {
         window.closeAttendanceModal();
         await openDetailsModal(eventId);
     } catch (err) {
-        alert(`Failed to save attendance: ${err.message}`);
+        Dialog.alert(`Failed to save attendance: ${err.message}`);
     } finally {
         if (submitBtn) {
             submitBtn.disabled = false;
@@ -653,30 +650,30 @@ window.updateVolunteerStatus = async function(volunteerId, newStatus, eventId) {
         await ApiClient.request(`/admin/events/${eventId}/attendance`, 'PUT', payload);
         openDetailsModal(eventId); 
     } catch (error) {
-        alert(`Failed to update status: ${error.message}`);
+        Dialog.alert(`Failed to update status: ${error.message}`);
         openDetailsModal(eventId);
     }
 };
 
 async function confirmCancelEvent(eventId, eventTitle) {
-    if(!confirm(`WARNING: Are you sure you want to CANCEL "${eventTitle}"?\n\nThis will withdraw all registered volunteers and permanently mark the event as cancelled.`)) return;
+    if(!await Dialog.confirm(`Are you sure you want to CANCEL "${eventTitle}"?\n\nThis will withdraw all registered volunteers and permanently mark the event as cancelled.`, { okLabel: 'Cancel Event', danger: true })) return;
     try {
         await ApiClient.request(`/admin/events/${eventId}/cancel`, 'POST');
         openDetailsModal(eventId);
         loadEvents(); 
     } catch (error) {
-        alert(`Cancellation Failed: ${error.message}`);
+        Dialog.alert(`Cancellation Failed: ${error.message}`);
     }
 }
 
 async function confirmDeleteEvent(eventId, eventTitle) {
-    if(!confirm(`DANGER: Are you sure you want to delete "${eventTitle}"?\n\nIt disappears from all lists. The history is kept.`)) return;
+    if(!await Dialog.confirm(`Are you sure you want to delete "${eventTitle}"?\n\nIt disappears from all lists. The history is kept.`, { okLabel: 'Delete Event', danger: true })) return;
     try {
         await ApiClient.request(`/admin/events/${eventId}`, 'DELETE');
         closeDetailsModal();
         loadEvents(); 
     } catch (error) {
-        alert(`Deletion Failed: ${error.message}`);
+        Dialog.alert(`Deletion Failed: ${error.message}`);
     }
 }
 
@@ -718,7 +715,7 @@ window.openEditEventModal = async function(eventId) {
     try {
         const res = await ApiClient.request(`/admin/events/${eventId}`, 'GET');
         const ev = res.data || res;
-        if (!ev) return alert("Could not load event data.");
+        if (!ev) return Dialog.alert("Could not load event data.");
 
         const titleEl = document.getElementById('eventModalTitle');
         if (titleEl) titleEl.innerText = "Edit Event Details";
@@ -759,7 +756,7 @@ window.openEditEventModal = async function(eventId) {
 
         document.getElementById('eventModal').classList.add('active');
     } catch (err) {
-        alert("Failed to load event for editing: " + err.message);
+        Dialog.alert("Failed to load event for editing: " + err.message);
     }
 };
 
@@ -775,9 +772,9 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
     const endTime = form.querySelector('#ev-end').value;
     const deadline = form.querySelector('#ev-deadline').value;
     
-    if (startTime >= endTime) return alert("Error: End time must be after the start time.");
+    if (startTime >= endTime) return Dialog.alert("End time must be after the start time.");
     if (deadline && new Date(Utils.fromIndianInput(deadline)) >= Utils.eventMoment({ event_date: eventDate, start_time: startTime }, 'start_time')) {
-        return alert("Error: Registration deadline must be before the event starts.");
+        return Dialog.alert("Registration deadline must be before the event starts.");
     }
 
     submitBtn.innerText = "Processing...";
@@ -805,7 +802,7 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
         if (editingId) {
             // PUT /api/admin/events/{id}
             await ApiClient.request(`/admin/events/${editingId}`, 'PUT', payload);
-            alert("Event details updated successfully!");
+            Dialog.toast("Event details updated successfully!");
             closeModal();
             loadEvents();
             if (currentActiveEventId === editingId) {
@@ -820,12 +817,12 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
             try {
                 if (isPublishing) await ApiClient.request(`/admin/events/${createResponse.data.event_id}/publish`, 'POST');
             } catch (publishError) {
-                alert(`The event was saved as a draft, but could not be published: ${publishError.message}`);
+                Dialog.alert(`The event was saved as a draft, but could not be published: ${publishError.message}`);
             }
             loadEvents(1);
         }
     } catch (error) {
-        alert(`Action Failed: ${error.message}`);
+        Dialog.alert(`Action Failed: ${error.message}`);
     } finally {
         const isToggleChecked = document.getElementById('ev-publish-toggle').checked;
         if (document.getElementById('ev-editing-id').value) {
@@ -985,4 +982,19 @@ window.closeQRModal = function() {
 }
 
 // Initial Boot
-document.addEventListener('DOMContentLoaded', () => ApiClient.getToken() && loadEvents(1));
+document.addEventListener('DOMContentLoaded', () => ApiClient.isSignedIn() && loadEvents(1));
+
+// Past days cannot be chosen
+document.addEventListener('focusin', ({ target }) => {
+    if (target.dataset?.min === 'day') target.min = Utils.toDateInput(new Date());
+    if (target.dataset?.min === 'time') target.min = Utils.toIndianInput(new Date());
+});
+
+// Called from the HTML (see js/ui.js)
+Actions.allow(
+    'calculateAttendedHoursPreview', 'clearAttendanceCheckIn', 'clearAttendanceCheckOut', 'clearEventSearch',
+    'closeAttendanceModal', 'closeDetailsModal', 'closeModal', 'closeQRModal', 'confirmCancelEvent', 'debounceLoadEvents',
+    'fireLifecycleApi', 'openDetailsModal', 'openEditAttendanceModal', 'openEditEventModal', 'openModal', 'openQRModal',
+    'saveVolunteerAttendance', 'setAttendanceCheckInNow', 'setAttendanceCheckOutNow', 'setStatusFilter', 'switchKioskTab',
+    'updateVolunteerStatus',
+);

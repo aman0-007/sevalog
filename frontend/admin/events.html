@@ -3,19 +3,17 @@
 
 <head>
     <meta charset="UTF-8">
+    <!-- Same rule as in server/app.js, for web servers that do not send it -->
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Manage Events | SevaLog</title>
     <link rel="stylesheet" href="layout.css">
     <link rel="stylesheet" href="events.css">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
         rel="stylesheet">
-    <script src="https://unpkg.com/lucide@1.96.0/dist/umd/lucide.min.js" integrity="sha384-pCpzBAhbUvzob+JhWwO2IDuVvjbxosYZPe/7lSsOKZkaFA1ZrCfu4oSgZrj69AXt" crossorigin="anonymous"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script>
-        if (localStorage.getItem('theme') === 'dark' || (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            document.documentElement.setAttribute('data-theme', 'dark');
-        }
-    </script>
+    <script src="/assets/vendor/lucide.min.js"></script>
+    <script src="/assets/vendor/qrcode.min.js"></script>
+    <script src="/js/theme.js"></script>
         <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
     <!-- PWA Manifest -->
         <link rel="manifest" href="../../manifest.json">
@@ -43,7 +41,7 @@
             </div>
             
             <div class="header-right">
-                <button class="header-admin-btn" id="admin-profile-btn" onclick="openAdminModal()" title="Admin Profile" aria-label="Open Admin Profile">
+                <button class="header-admin-btn" id="admin-profile-btn" data-click="openAdminModal" title="Admin Profile" aria-label="Open Admin Profile">
                     <div class="header-admin-avatar" id="header-user-avatar">M</div>
                 </button>
             </div>
@@ -53,7 +51,7 @@
 
             <div class="content-wrapper">
                 <div class="page-header page-header-fab-container" style="display: flex; justify-content: flex-end; margin-bottom: 20px;">
-                    <button class="primary-btn mobile-fab-btn" onclick="openModal()" title="Create Event">
+                    <button class="primary-btn mobile-fab-btn" data-click="openModal" title="Create Event">
                         <i data-lucide="plus"></i> <span>Create Event</span>
                     </button>
                 </div>
@@ -63,38 +61,38 @@
                     <div class="events-search-wrapper">
                         <i data-lucide="search" class="events-search-icon"></i>
                         <input type="text" id="filter-search" aria-label="Search events" class="events-search-input"
-                            placeholder="Search events by title..." oninput="debounceLoadEvents()" autocomplete="off">
-                        <button type="button" class="events-search-clear" id="filter-search-clear" onclick="clearEventSearch()" style="display: none;" title="Clear search" aria-label="Clear search">
+                            placeholder="Search events by title..." data-input="debounceLoadEvents" autocomplete="off">
+                        <button type="button" class="events-search-clear" id="filter-search-clear" data-click="clearEventSearch" style="display: none;" title="Clear search" aria-label="Clear search">
                             <i data-lucide="x" style="width: 14px; height: 14px;"></i>
                         </button>
                     </div>
                     <div class="events-filter-scroll-wrapper">
                         <div class="events-status-chips" id="events-status-chips" role="tablist" aria-label="Filter events by status">
-                            <button type="button" class="status-chip active" data-status="" onclick="setStatusFilter('', this)" role="tab" aria-selected="true">
+                            <button type="button" class="status-chip active" data-status="" data-click="setStatusFilter" data-args='["", "$this"]' role="tab" aria-selected="true">
                                 <i data-lucide="layers" class="chip-icon"></i>
                                 <span>All</span>
                             </button>
-                            <button type="button" class="status-chip" data-status="upcoming" onclick="setStatusFilter('upcoming', this)" role="tab" aria-selected="false">
+                            <button type="button" class="status-chip" data-status="upcoming" data-click="setStatusFilter" data-args='["upcoming", "$this"]' role="tab" aria-selected="false">
                                 <i data-lucide="calendar" class="chip-icon"></i>
                                 <span>Upcoming</span>
                             </button>
-                            <button type="button" class="status-chip" data-status="ongoing" onclick="setStatusFilter('ongoing', this)" role="tab" aria-selected="false">
+                            <button type="button" class="status-chip" data-status="ongoing" data-click="setStatusFilter" data-args='["ongoing", "$this"]' role="tab" aria-selected="false">
                                 <i data-lucide="activity" class="chip-icon"></i>
                                 <span>Ongoing</span>
                             </button>
-                            <button type="button" class="status-chip" data-status="completed" onclick="setStatusFilter('completed', this)" role="tab" aria-selected="false">
+                            <button type="button" class="status-chip" data-status="completed" data-click="setStatusFilter" data-args='["completed", "$this"]' role="tab" aria-selected="false">
                                 <i data-lucide="check-circle" class="chip-icon"></i>
                                 <span>Completed</span>
                             </button>
-                            <button type="button" class="status-chip" data-status="cancelled" onclick="setStatusFilter('cancelled', this)" role="tab" aria-selected="false">
+                            <button type="button" class="status-chip" data-status="cancelled" data-click="setStatusFilter" data-args='["cancelled", "$this"]' role="tab" aria-selected="false">
                                 <i data-lucide="x-circle" class="chip-icon"></i>
                                 <span>Cancelled</span>
                             </button>
-                            <button type="button" class="status-chip" data-status="archived" onclick="setStatusFilter('archived', this)" role="tab" aria-selected="false">
+                            <button type="button" class="status-chip" data-status="archived" data-click="setStatusFilter" data-args='["archived", "$this"]' role="tab" aria-selected="false">
                                 <i data-lucide="archive" class="chip-icon"></i>
                                 <span>Archived</span>
                             </button>
-                            <button type="button" class="status-chip" data-status="draft" onclick="setStatusFilter('draft', this)" role="tab" aria-selected="false">
+                            <button type="button" class="status-chip" data-status="draft" data-click="setStatusFilter" data-args='["draft", "$this"]' role="tab" aria-selected="false">
                                 <i data-lucide="file-edit" class="chip-icon"></i>
                                 <span>Draft</span>
                             </button>
@@ -132,7 +130,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h2 id="eventModalTitle">Create New Event</h2>
-                <button type="button" class="icon-btn" onclick="closeModal()" aria-label="Close"><i data-lucide="x"></i></button>
+                <button type="button" class="icon-btn" data-click="closeModal" aria-label="Close"><i data-lucide="x"></i></button>
             </div>
 
             <form id="createEventForm">
@@ -164,15 +162,15 @@
                         <label class="form-label" for="ev-date">Event Date <span style="color:red">*</span></label>
                         <!-- min constraint set via JS to prevent past dates -->
                         <input type="date" id="ev-date" class="form-input" required
-                            onfocus="this.min=Utils.toDateInput(new Date())">
+                            data-min="day">
                     </div>
                     <div class="form-group">
                         <label class="form-label" for="ev-start">Start Time <span style="color:red">*</span></label>
-                        <input type="time" id="ev-start" class="form-input" required onclick="this.showPicker()">
+                        <input type="time" id="ev-start" class="form-input" required data-picker>
                     </div>
                     <div class="form-group">
                         <label class="form-label" for="ev-end">End Time <span style="color:red">*</span></label>
-                        <input type="time" id="ev-end" class="form-input" required onclick="this.showPicker()">
+                        <input type="time" id="ev-end" class="form-input" required data-picker>
                     </div>
 
                     <!-- 3. Location -->
@@ -210,7 +208,7 @@
                     <div class="form-group">
                         <label class="form-label" for="ev-deadline">Registration Deadline</label>
                         <input type="datetime-local" id="ev-deadline" class="form-input"
-                            onfocus="this.min=Utils.toIndianInput(new Date())">
+                            data-min="time">
                     </div>
 
                     <!-- 5. Contact & Description -->
@@ -245,7 +243,7 @@
                 </div>
 
                 <div class="form-actions">
-                    <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
+                    <button type="button" class="btn-secondary" data-click="closeModal">Cancel</button>
                     <button type="submit" id="submit-event-btn" class="primary-btn">Create & Publish Event</button>
                 </div>
             </form>
@@ -258,7 +256,7 @@
             <div class="modal-header details-modal-header">
                 <div class="details-header-top-row">
                     <h2 id="detail-title">Loading...</h2>
-                    <button class="icon-btn close-modal-btn" onclick="closeDetailsModal()" aria-label="Close modal"><i data-lucide="x"></i></button>
+                    <button class="icon-btn close-modal-btn" data-click="closeDetailsModal" aria-label="Close modal"><i data-lucide="x"></i></button>
                 </div>
                 <div class="details-sub-bar">
                     <div class="details-status-meta">
@@ -378,17 +376,17 @@
             
             <div class="modal-header" style="justify-content: center; position: relative; margin-bottom: 16px;">
                 <h2 id="qr-event-title" style="color: #0F172A; font-size: 18px; margin: 0;">Event Title</h2>
-                <button type="button" class="icon-btn" onclick="closeQRModal()" aria-label="Close QR code"
+                <button type="button" class="icon-btn" data-click="closeQRModal" aria-label="Close QR code"
                     style="position: absolute; right: 0; color: #64748B;"><i data-lucide="x"></i></button>
             </div>
 
             <!-- NEW: Sliding Tab Toggle -->
             <div style="display: flex; background: #F1F5F9; border-radius: 12px; padding: 4px; margin-bottom: 20px; position: relative;">
-                <button id="kiosk-tab-checkin" onclick="switchKioskTab('checkin')" 
+                <button id="kiosk-tab-checkin" data-click="switchKioskTab" data-args='["checkin"]' 
                     style="flex: 1; padding: 10px 0; border: none; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer; transition: all 0.2s ease;">
                     Check-In Kiosk
                 </button>
-                <button id="kiosk-tab-checkout" onclick="switchKioskTab('checkout')" 
+                <button id="kiosk-tab-checkout" data-click="switchKioskTab" data-args='["checkout"]' 
                     style="flex: 1; padding: 10px 0; border: none; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer; transition: all 0.2s ease;">
                     Check-Out Kiosk
                 </button>
@@ -420,9 +418,9 @@
         <div class="modal-content" style="max-width: 480px;">
             <div class="modal-header">
                 <h2 style="font-size: 18px; font-weight: 700; color: var(--text-main); margin: 0;">Update Volunteer Attendance</h2>
-                <button type="button" class="icon-btn" onclick="closeAttendanceModal()" aria-label="Close"><i data-lucide="x"></i></button>
+                <button type="button" class="icon-btn" data-click="closeAttendanceModal" aria-label="Close"><i data-lucide="x"></i></button>
             </div>
-            <form id="editAttendanceForm" onsubmit="saveVolunteerAttendance(event)">
+            <form id="editAttendanceForm" data-submit="saveVolunteerAttendance" data-args='["$event"]'>
                 <div class="modal-body">
                     <input type="hidden" id="att-volunteer-id" value="">
                     <input type="hidden" id="att-event-id" value="">
@@ -454,11 +452,11 @@
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                             <label class="form-label" style="font-weight: 600; font-size: 13px; margin: 0;" for="att-checkin-time">Check-In Timestamp</label>
                             <div style="display: flex; gap: 6px;">
-                                <button type="button" class="btn-secondary" style="padding: 2px 8px; font-size: 11px;" onclick="setAttendanceCheckInNow()">Set to Now</button>
-                                <button type="button" class="btn-secondary" style="padding: 2px 8px; font-size: 11px;" onclick="clearAttendanceCheckIn()">Clear</button>
+                                <button type="button" class="btn-secondary" style="padding: 2px 8px; font-size: 11px;" data-click="setAttendanceCheckInNow">Set to Now</button>
+                                <button type="button" class="btn-secondary" style="padding: 2px 8px; font-size: 11px;" data-click="clearAttendanceCheckIn">Clear</button>
                             </div>
                         </div>
-                        <input type="datetime-local" id="att-checkin-time" class="form-input" style="width: 100%; font-size: 13px;" onchange="calculateAttendedHoursPreview()">
+                        <input type="datetime-local" id="att-checkin-time" class="form-input" style="width: 100%; font-size: 13px;" data-change="calculateAttendedHoursPreview">
                     </div>
 
                     <!-- Check-out Time field -->
@@ -466,11 +464,11 @@
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                             <label class="form-label" style="font-weight: 600; font-size: 13px; margin: 0;" for="att-checkout-time">Check-Out Timestamp</label>
                             <div style="display: flex; gap: 6px;">
-                                <button type="button" class="btn-secondary" style="padding: 2px 8px; font-size: 11px;" onclick="setAttendanceCheckOutNow()">Set to Now</button>
-                                <button type="button" class="btn-secondary" style="padding: 2px 8px; font-size: 11px;" onclick="clearAttendanceCheckOut()">Clear</button>
+                                <button type="button" class="btn-secondary" style="padding: 2px 8px; font-size: 11px;" data-click="setAttendanceCheckOutNow">Set to Now</button>
+                                <button type="button" class="btn-secondary" style="padding: 2px 8px; font-size: 11px;" data-click="clearAttendanceCheckOut">Clear</button>
                             </div>
                         </div>
-                        <input type="datetime-local" id="att-checkout-time" class="form-input" style="width: 100%; font-size: 13px;" onchange="calculateAttendedHoursPreview()">
+                        <input type="datetime-local" id="att-checkout-time" class="form-input" style="width: 100%; font-size: 13px;" data-change="calculateAttendedHoursPreview">
                     </div>
 
                     <!-- Estimated Hours Calculation Preview -->
@@ -486,7 +484,7 @@
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn-secondary" onclick="closeAttendanceModal()">Cancel</button>
+                    <button type="button" class="btn-secondary" data-click="closeAttendanceModal">Cancel</button>
                     <button type="submit" class="primary-btn" id="att-submit-btn">Save Attendance</button>
                 </div>
             </form>
@@ -518,10 +516,10 @@
     </nav>
 
     <!-- ADMIN PROFILE BOTTOM SHEET MODAL -->
-    <div id="admin-modal-overlay" class="admin-sheet-overlay" onclick="handleAdminOverlayClick(event)">
+    <div id="admin-modal-overlay" class="admin-sheet-overlay" data-click="handleAdminOverlayClick" data-args='["$event"]'>
         <div class="admin-sheet-container" role="dialog" aria-modal="true" aria-labelledby="admin-sheet-title">
             <!-- Drag Handle -->
-            <div class="sheet-handle-bar" onclick="closeAdminModal()">
+            <div class="sheet-handle-bar" data-click="closeAdminModal">
                 <div class="sheet-drag-pill"></div>
             </div>
 
@@ -531,7 +529,7 @@
                     <h2 id="admin-sheet-title">Admin Profile</h2>
                     <p>Manage appearance and session</p>
                 </div>
-                <button class="sheet-close-btn" onclick="closeAdminModal()" aria-label="Close Profile Modal">
+                <button class="sheet-close-btn" data-click="closeAdminModal" aria-label="Close Profile Modal">
                     <i data-lucide="x"></i>
                 </button>
             </div>
@@ -582,7 +580,7 @@
                 <!-- Theme Toggle Row -->
                 <div class="admin-preferences-section">
                     <h4 class="sheet-section-title">Preferences</h4>
-                    <div class="theme-switch-row" onclick="toggleTheme()" style="cursor: pointer;">
+                    <div class="theme-switch-row" data-click="toggleTheme" style="cursor: pointer;">
                         <div class="theme-switch-info">
                             <div class="theme-switch-icon">
                                 <i data-lucide="moon" id="modal-theme-icon-moon"></i>
@@ -612,6 +610,7 @@
 
     <script src="../../js/config.js"></script>
     <script src="../../js/utils.js"></script>
+    <script src="../../js/ui.js"></script>
     <script src="../../js/api.js"></script>
     <script src="../../js/auth.js"></script>
     <script src="main.js"></script>

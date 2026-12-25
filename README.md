@@ -36,6 +36,7 @@ index.html, sw.js    start page and offline support
 frontend/            public pages, with frontend/admin/ and frontend/volunteer/
 js/config.js         API address
 js/utils.js          escaping, dates, links, pager: use these in every page
+js/ui.js             actions of buttons and forms (data-click ...), messages and questions
 js/api.js            session and all requests to the API
 js/auth.js           login, registration, password reset, access to protected pages
 js/certificate.js    the certificate picture
@@ -47,7 +48,11 @@ tests/e2e/           every page in a real browser with a simulated API
 
 Rules that keep the pages safe and correct:
 
-- Text from people or from the API goes through `Utils.esc()` before `innerHTML`, and through `Utils.jsArg()` inside `onclick`.
+- Text from people or from the API goes through `Utils.esc()` before `innerHTML`, and through `Utils.args()` inside `data-args`.
+- No code inside HTML: the security policy in `server/app.js` allows only script files of this site. Write `data-click="openEvent" data-args="${Utils.args(id)}"` and list the function in `Actions.allow()` (see `js/ui.js`).
+- Ask and inform with `await Dialog.confirm()`, `Dialog.alert()` and `Dialog.toast()`.
+- Libraries are in `assets/vendor/`. To update one, change its version in `package.json`, then `npm install && npm run vendor`.
+- The login is a cookie that scripts cannot read. The website and the API should share a domain; otherwise set `COOKIE_SAME_SITE=none` on the API.
 - Event dates are parsed with `Utils.parseDate()` or `Utils.eventMoment()`. `new Date('2026-12-25')` can show the day before.
 - Libraries from other servers have a fixed version and an `integrity` checksum.
 

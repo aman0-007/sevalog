@@ -37,7 +37,7 @@ test.describe('signing in', () => {
         api.overrides['GET /'] = expired;
         await page.goto('/frontend/volunteer/documents.html');
         await expect(page).toHaveURL(/login\.html\?redirect=.*documents/);
-        expect(await page.evaluate(() => localStorage.getItem('samithi_token'))).toBeNull();
+        expect(await page.evaluate(() => localStorage.getItem('samithi_user'))).toBeNull();
     });
 
     test('volunteers cannot open admin pages', async ({ page }) => {
@@ -79,7 +79,8 @@ test('a changed password keeps the session', async ({ page }) => {
         document.getElementById('modal-confirm-pwd').value = 'new-password';
         document.getElementById('modal-password-form').requestSubmit();
     });
-    await expect.poll(() => page.evaluate(() => localStorage.getItem('samithi_token'))).toBe('changed-token');
+    await expect(page.locator('#modal-pwd-msg')).toContainText('Password changed');
+    expect(await page.evaluate(() => Object.values(localStorage).join())).not.toContain('token');
     expect(sent(api, 'PUT /auth/change-password')[0].body).toEqual({ currentPassword: 'old-password', newPassword: 'new-password' });
 });
 
@@ -145,7 +146,7 @@ test.describe('admin', () => {
         const api = await mockApi(page, { role: 'admin' });
         await page.goto('/frontend/admin/events.html');
         await page.locator('#events-table-body tr').first().click();
-        await page.locator('[onclick^="openEditAttendanceModal"]').first().click();
+        await page.locator('[data-click="openEditAttendanceModal"]').first().click();
         await page.fill('#att-remarks', 'on time');
         await page.click('#att-submit-btn');
         await expect.poll(() => sent(api, 'PUT /admin/events/').length).toBe(1);
@@ -165,19 +166,80 @@ test.describe('admin', () => {
 
     test('a task goes back for rework only with remarks', async ({ page }) => {
         const api = await mockApi(page, { role: 'admin' });
-        const messages = [];
-        page.on('dialog', (d) => { messages.push(d.message()); d.accept(); });
         await page.goto('/frontend/admin/admin-tasks.html');
         await page.locator(`.task-card[data-id="${ID(2)}"]`).evaluate((card) => card.click()); // off screen on phones
         const button = page.getByRole('button', { name: 'Send Back for Rework' });
         await button.click();
-        await expect.poll(() => messages.length).toBe(1);
+        await expect(page.getByRole('alertdialog')).toContainText('what needs to be changed');
+        await page.keyboard.press('Enter');
+        await expect(page.locator('#my-admin-remarks')).toBeFocused();
         expect(sent(api, 'PATCH /admin/tasks/')).toHaveLength(0);
         await page.fill('#my-admin-remarks', 'Please add photos');
         await button.click();
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Go Back' }).click();
+        expect(sent(api, 'PATCH /admin/tasks/')).toHaveLength(0);
+        await button.click();
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Continue' }).click();
         await expect.poll(() => sent(api, 'PATCH /admin/tasks/').length).toBe(1);
         expect(sent(api, 'PATCH /admin/tasks/')[0].body).toMatchObject({ status: 'in_progress', admin_remarks: 'Please add photos' });
     });
+});
+
+test.describe('accounts', () => {
+    test('signing out needs the server', async ({ page }) => {
+        const api = await mockApi(page, { role: 'volunteer' });
+        api.overrides['POST /auth/logout'] = { status: 503, message: 'Try later.' };
+        await page.goto('/frontend/volunteer/dashboard.html');
+        await page.click('#volunteer-profile-btn');
+        await page.click('#logout-btn');
+        await expect(page.getByRole('alertdialog')).toContainText('You are still signed in');
+        delete api.overrides['POST /auth/logout'];
+        await page.keyboard.press('Enter');
+        await page.click('#volunteer-profile-btn');
+        await page.click('#logout-btn');
+        await expect(page).toHaveURL(/index\.html$/);
+        expect(await page.evaluate(() => localStorage.getItem('samithi_user'))).toBeNull();
+    });
+
+    test('an unconfirmed email address is pointed out, and the link confirms it', async ({ page }) => {
+        const api = await mockApi(page, { role: 'volunteer' });
+        api.overrides['GET /auth/me'] = { data: { emailVerified: false } };
+        await page.goto('/frontend/volunteer/dashboard.html');
+        await page.locator('#verify-email-banner').getByRole('button').click();
+        await expect(page.getByText('We sent you a new confirmation link.')).toBeVisible();
+        expect(sent(api, 'POST /auth/resend-verification')).toHaveLength(1);
+
+        await page.goto('/verify-email#good');
+        await expect(page.locator('#verify-title')).toHaveText('Your email address is confirmed');
+        expect(page.url()).not.toContain('good');
+        await page.goto('/frontend/verify-email.html#old');
+        await expect(page.locator('#verify-title')).toHaveText('This did not work');
+    });
+
+    test('coordinators see that private details are hidden', async ({ page }) => {
+        const api = await mockApi(page, { role: 'admin' });
+        api.overrides['GET /auth/me'] = { data: { adminLevel: 'coordinator' } };
+        api.overrides[`GET /admin/volunteers/${ID(9)}`] = { data: { user_id: ID(9), role: 'volunteer', first_name: 'A', last_name: 'B', email: 'a@b.c', is_active: true, is_restricted: true, attendance_history: [] } };
+        await page.goto('/frontend/admin/volunteers.html');
+        await page.locator('#volunteers-table-body tr').first().click();
+        await expect(page.locator('#modal-restricted-note')).toBeVisible();
+        await expect(page.locator('#modal-emergency-card')).toBeHidden();
+        await expect(page.locator('#modal-blood')).toHaveText('Hidden');
+        await expect(page.locator('#modal-action-container')).toBeEmpty();
+    });
+});
+
+test('injected markup cannot run code', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/index.html');
+    await page.evaluate(() => {
+        const box = document.createElement('div');
+        box.innerHTML = '<img src="/missing.png" onerror="window.attacked = 1"><button id="x" data-click="eval" data-args="[&quot;window.attacked = 2&quot;]">x</button>';
+        document.body.prepend(box);
+        document.getElementById('x').click();
+    });
+    await page.waitForTimeout(300);
+    expect(await attacked(page)).toBeUndefined();
 });
 
 test.describe('public pages', () => {
