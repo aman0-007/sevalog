@@ -158,3 +158,15 @@
     .step-grid, .gallery-grid { grid-template-columns: 1fr; gap: 24px; }
 
 }
+
+/* Android app */
+.android-app { max-width: 1100px; margin: 0 auto; padding: 0 24px 80px; }
+.android-app-card { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: center; padding: 40px; border: 1px solid var(--border-light); border-radius: 24px; background: var(--bg-surface); }
+.android-app-card h2 { font-size: 28px; margin-bottom: 12px; }
+.android-app-card p { color: var(--text-muted); line-height: 1.6; margin-bottom: 20px; }
+.android-app-card ol { padding-left: 20px; line-height: 1.6; }
+.android-app-card li { padding: 6px 0 6px 6px; }
+.android-app-note { margin-top: 14px; text-align: center; font-size: 13px; color: var(--text-muted); }
+@media (max-width: 768px) {
+    .android-app-card { grid-template-columns: 1fr; gap: 20px; padding: 24px; }
+}
