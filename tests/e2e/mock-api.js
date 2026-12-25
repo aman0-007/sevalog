@@ -85,7 +85,8 @@ async function mockApi(target, { role } = {}) {
     });
     if (role) {
         await target.addInitScript((u) => {
-            if (sessionStorage.getItem('seeded')) return;
+            // Not in embedded frames such as the map: storage is blocked there
+            if (window !== window.top || sessionStorage.getItem('seeded')) return;
             sessionStorage.setItem('seeded', '1');
             localStorage.setItem('samithi_token', 'token');
             localStorage.setItem('samithi_user', JSON.stringify(u));
