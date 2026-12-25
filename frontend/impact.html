@@ -3,12 +3,12 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Live Impact Matrix | SevaLog Community</title>
     <meta name="description" content="Explore real-time audited community service hours, event completion rates, volunteer rank milestones, and verified civic impact across Chembur Samithi.">
 
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@1.96.0/dist/umd/lucide.min.js" integrity="sha384-pCpzBAhbUvzob+JhWwO2IDuVvjbxosYZPe/7lSsOKZkaFA1ZrCfu4oSgZrj69AXt" crossorigin="anonymous"></script>
 
     <link rel="stylesheet" href="public-layout.css">
     <link rel="stylesheet" href="impact.css">
@@ -18,7 +18,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="SevaLog">
-    <link rel="apple-touch-icon" href="/assets/icons/icon-192x192.png">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
 
     <!-- Theme Color for Browser Chrome -->
     <meta name="theme-color" content="#3B82F6">
@@ -99,12 +99,12 @@
                         <span class="stat-tag highlight" id="stat-hours-tag">Verified</span>
                     </div>
                     <div class="stat-value-group">
-                        <h3 class="counter" id="total-seva-hours" data-target="47" data-suffix=" hrs">47 hrs</h3>
+                        <h3 id="total-seva-hours" data-target="0" data-suffix=" hrs">--</h3>
                         <p>Total Seva Hours Logged</p>
                     </div>
                     <div class="stat-subtext">
                         <i data-lucide="calendar" style="width: 13px; height: 13px;"></i>
-                        <span id="subtext-hours">46 hrs Events &bull; 1 hr Tasks</span>
+                        <span id="subtext-hours">--</span>
                     </div>
                 </div>
 
@@ -114,15 +114,15 @@
                         <div class="stat-icon emerald">
                             <i data-lucide="users"></i>
                         </div>
-                        <span class="stat-tag" id="stat-engagement-tag">26% Active</span>
+                        <span class="stat-tag" id="stat-engagement-tag">--</span>
                     </div>
                     <div class="stat-value-group">
-                        <h3 class="counter" id="total-volunteers" data-target="73">73</h3>
+                        <h3 id="total-volunteers" data-target="0">--</h3>
                         <p>Registered Volunteers</p>
                     </div>
                     <div class="stat-subtext">
                         <i data-lucide="user-check" style="width: 13px; height: 13px;"></i>
-                        <span id="subtext-volunteers">19 Active Changemakers</span>
+                        <span id="subtext-volunteers">--</span>
                     </div>
                 </div>
 
@@ -132,15 +132,15 @@
                         <div class="stat-icon amber">
                             <i data-lucide="check-circle-2"></i>
                         </div>
-                        <span class="stat-tag" id="stat-events-tag">4 Conducted</span>
+                        <span class="stat-tag" id="stat-events-tag">--</span>
                     </div>
                     <div class="stat-value-group">
-                        <h3 class="counter" id="total-activities" data-target="5">5</h3>
+                        <h3 id="total-activities" data-target="0">--</h3>
                         <p>Activities Completed</p>
                     </div>
                     <div class="stat-subtext">
                         <i data-lucide="user-check" style="width: 13px; height: 13px;"></i>
-                        <span id="subtext-activities">25 Verified Attendances</span>
+                        <span id="subtext-activities">--</span>
                     </div>
                 </div>
 
@@ -150,10 +150,10 @@
                         <div class="stat-icon purple">
                             <i data-lucide="award"></i>
                         </div>
-                        <span class="stat-tag highlight" id="stat-badges-tag">20 Badges</span>
+                        <span class="stat-tag highlight" id="stat-badges-tag">--</span>
                     </div>
                     <div class="stat-value-group">
-                        <h3 class="counter" id="total-certificates" data-target="26">26</h3>
+                        <h3 id="total-certificates" data-target="0">--</h3>
                         <p>Certificates Awarded</p>
                     </div>
                     <div class="stat-subtext">
@@ -216,7 +216,7 @@
                 <div class="highlight-box reveal" style="transition-delay: 0.2s;">
                     <div class="highlight-title-row">
                         <h4><i data-lucide="medal" style="color: #F59E0B;"></i> Credential Recognition Matrix</h4>
-                        <span class="stat-tag" id="badge-total-creds">26 Issued</span>
+                        <span class="stat-tag" id="badge-total-creds">--</span>
                     </div>
                     <div class="breakdown-list">
                         <div class="breakdown-item">
@@ -400,15 +400,15 @@
                     <p>Recruiters, admissions committees, and university deans can verify any volunteer's hours, date, and milestone badges in real-time with our zero-friction public verification portal.</p>
                     <div class="trust-stats-badges">
                         <div class="trust-stat-pill">
-                            <strong id="banner-stat-hours">47+</strong>
+                            <strong id="banner-stat-hours">--</strong>
                             <span>Audited Hours</span>
                         </div>
                         <div class="trust-stat-pill">
-                            <strong id="banner-stat-certs">26</strong>
+                            <strong id="banner-stat-certs">--</strong>
                             <span>Valid Credentials</span>
                         </div>
                         <div class="trust-stat-pill">
-                            <strong id="banner-stat-vols">73</strong>
+                            <strong id="banner-stat-vols">--</strong>
                             <span>Volunteers</span>
                         </div>
                     </div>
@@ -436,8 +436,6 @@
                 </a>
                 <p>Building a better tomorrow through organized, impactful community service. Sri Sathya Sai Seva Organisations, Chembur Samithi.</p>
                 <div style="display: flex; gap: 16px; margin-top: 24px;">
-                    <a href="#" aria-label="Community"><i data-lucide="globe" style="width: 20px; height: 20px; color: #94A3B8;"></i></a>
-                    <a href="#" aria-label="Mail"><i data-lucide="mail" style="width: 20px; height: 20px; color: #94A3B8;"></i></a>
                     <a href="verify.html" aria-label="Verification"><i data-lucide="award" style="width: 20px; height: 20px; color: #94A3B8;"></i></a>
                 </div>
             </div>
@@ -475,10 +473,11 @@
     </footer>
 
     <!-- Scripts -->
+    <script src="../js/config.js"></script>
+    <script src="../js/utils.js"></script>
     <script src="../js/api.js"></script>
     <script src="public-main.js"></script>
     <script src="impact.js"></script>
     <script src="../js/pwa.js"></script>
-    <script src="../js/protect.js"></script>
 </body>
 </html>

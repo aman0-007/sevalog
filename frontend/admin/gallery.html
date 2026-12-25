@@ -2,18 +2,19 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Gallery Management | SevaLog</title>
     <link rel="stylesheet" href="layout.css">
     <link rel="stylesheet" href="events.css"> <link rel="stylesheet" href="gallery.css">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@1.96.0/dist/umd/lucide.min.js" integrity="sha384-pCpzBAhbUvzob+JhWwO2IDuVvjbxosYZPe/7lSsOKZkaFA1ZrCfu4oSgZrj69AXt" crossorigin="anonymous"></script>
     <script>
         if (localStorage.getItem('theme') === 'dark' || (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
             document.documentElement.setAttribute('data-theme', 'dark');
         }
     </script>
 
+    <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
     <!-- PWA Manifest -->
     <link rel="manifest" href="../../manifest.json">
 
@@ -21,7 +22,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="SevaLog">
-    <link rel="apple-touch-icon" href="/assets/icons/icon-192x192.png">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
 
     <!-- Theme Color for Browser Chrome -->
     <meta name="theme-color" content="#3B82F6">
@@ -56,6 +57,7 @@
 
                 <div class="gallery-grid" id="gallery-grid">
                     </div>
+                <nav class="pager" id="gallery-pager" aria-label="Gallery pages"></nav>
             </div>
         </main>
     </div>
@@ -70,26 +72,26 @@
             <form id="activityForm">
                 <div class="modal-body">
                     <div class="form-group full" style="margin-bottom: 16px;">
-                        <label class="form-label">Activity Image</label>
-                        <div class="image-upload-zone" onclick="document.getElementById('file-input').click()">
+                        <label class="form-label" for="file-input">Activity Image</label>
+                        <div class="image-upload-zone" role="button" tabindex="0" aria-label="Choose a photo" onclick="document.getElementById('file-input').click()" onkeydown="if (event.key === 'Enter') this.click()">
                             <i data-lucide="image-plus" style="width: 32px; height: 32px; margin-bottom: 8px; color: var(--text-muted);"></i>
                             <p style="font-size: 13px; color: var(--text-muted);">Click to upload photo</p>
-                            <input type="file" id="file-input" hidden accept="image/*" onchange="previewImage(event)">
+                            <input type="file" id="file-input" hidden accept="image/jpeg,image/png,image/webp" onchange="previewImage(event)">
                             <img id="image-preview" alt="Preview">
                         </div>
                     </div>
 
                     <div class="form-grid">
                         <div class="form-group full">
-                            <label class="form-label">Title</label>
-                            <input type="text" id="act-title" class="form-input" required placeholder="e.g. Winter Clothes Distribution">
+                            <label class="form-label" for="act-title">Title</label>
+                            <input type="text" id="act-title" maxlength="150" class="form-input" required placeholder="e.g. Winter Clothes Distribution">
                         </div>
                         <div class="form-group">
-                            <label class="form-label">Beneficiaries Reached</label>
-                            <input type="number" id="act-reached" class="form-input" placeholder="e.g. 150">
+                            <label class="form-label" for="act-reached">Beneficiaries Reached</label>
+                            <input type="number" id="act-reached" min="0" class="form-input" placeholder="e.g. 150">
                         </div>
                         <div class="form-group">
-                            <label class="form-label">Category</label>
+                            <label class="form-label" for="act-category">Category</label>
                             <select id="act-category" class="form-input">
                                 <option value="Food">Food</option>
                                 <option value="Education">Education</option>
@@ -98,7 +100,7 @@
                             </select>
                         </div>
                         <div class="form-group full">
-                            <label class="form-label">Description</label>
+                            <label class="form-label" for="act-desc">Description</label>
                             <textarea id="act-desc" class="form-input" rows="3"></textarea>
                         </div>
                     </div>
@@ -229,11 +231,12 @@
         </div>
     </div>
 
+    <script src="../../js/config.js"></script>
+    <script src="../../js/utils.js"></script>
     <script src="../../js/api.js"></script>
     <script src="../../js/auth.js"></script>
     <script src="main.js"></script>
     <script src="gallery.js"></script>
     <script src="../../js/pwa.js"></script>
-    <script src="../../js/protect.js"></script>
 </body>
 </html>

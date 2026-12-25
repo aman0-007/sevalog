@@ -7,19 +7,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     // ==========================================
     // 1. Strict Security & Role Check
     // ==========================================
-    const storedUserData = localStorage.getItem('samithi_user');
-    const token = typeof ApiClient !== 'undefined' ? ApiClient.getToken() : null;
-
-    if (!storedUserData || !token) {
-        if (typeof ApiClient !== 'undefined') ApiClient.throwTo404();
-        return;
-    }
-
-    const user = JSON.parse(storedUserData);
-    if (user.role !== 'admin') {
-        if (typeof ApiClient !== 'undefined') ApiClient.throwTo404();
-        return;
-    }
+    const user = ApiClient.getUser();
+    if (!ApiClient.getToken() || user?.role !== 'admin') return; // auth.js redirects
 
     // ==========================================
     // 2. Initialize Dashboard Data
@@ -42,7 +31,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (eventEl) eventEl.innerText = overview.upcoming_published_events || 0;
             
             // We use total_seva_hours for the third box to show the NGO's impact
-            if (participantEl) participantEl.innerText = overview.total_seva_hours || 0;
+            if (participantEl) participantEl.innerText = Number(overview.total_seva_hours) || 0;
 
             // ==========================================
             // 3. Handle Recent Activity List (Real Data)
@@ -63,18 +52,18 @@ document.addEventListener('DOMContentLoaded', async () => {
                     // Generate UI for each timeline action
                     listContainer.innerHTML = activities.map(act => {
                         const dateStr = new Date(act.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-                        const actor = act.actor_first_name ? `${act.actor_first_name} ${act.actor_last_name}` : 'System Auto';
+                        const actor = act.actor_first_name ? `${act.actor_first_name} ${act.actor_last_name}` : 'System';
                         const initial = actor.charAt(0);
                         
                         return `
                         <div class="activity-item">
                             <div style="width: 36px; height: 36px; border-radius: 50%; background: var(--bg-color); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: #3B82F6; flex-shrink: 0;">
-                                ${initial}
+                                ${Utils.esc(initial)}
                             </div>
                             <div style="flex: 1; min-width: 0;">
-                                <p style="font-size: 14px; font-weight: 600; color: var(--text-main); margin: 0;">${act.action}</p>
+                                <p style="font-size: 14px; font-weight: 600; color: var(--text-main); margin: 0;">${Utils.esc(act.action)}${act.event_title ? ` &bull; ${Utils.esc(act.event_title)}` : ''}</p>
                                 <p style="font-size: 12px; color: var(--text-muted); margin: 4px 0 0 0;">
-                                    ${actor} &bull; ${dateStr}
+                                    ${Utils.esc(actor)} &bull; ${dateStr}
                                 </p>
                             </div>
                         </div>

@@ -3,19 +3,20 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Manage Tasks | SevaLog</title>
     <link rel="stylesheet" href="layout.css">
     <link rel="stylesheet" href="tasks.css">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
         rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@1.96.0/dist/umd/lucide.min.js" integrity="sha384-pCpzBAhbUvzob+JhWwO2IDuVvjbxosYZPe/7lSsOKZkaFA1ZrCfu4oSgZrj69AXt" crossorigin="anonymous"></script>
     <script>
         if (localStorage.getItem('theme') === 'dark' || (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
             document.documentElement.setAttribute('data-theme', 'dark');
         }
     </script>
 
+    <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
     <!-- PWA Manifest -->
     <link rel="manifest" href="../../manifest.json">
 
@@ -23,7 +24,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="SevaLog">
-    <link rel="apple-touch-icon" href="/assets/icons/icon-192x192.png">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
 
     <!-- Theme Color for Browser Chrome -->
     <meta name="theme-color" content="#3B82F6">
@@ -55,10 +56,10 @@
                 <div class="tasks-toolbar-wrapper">
                     <div class="tasks-search-box">
                         <i data-lucide="search"></i>
-                        <input type="text" id="task-search-input" placeholder="Search tasks by title or assignee...">
+                        <input type="text" id="task-search-input" aria-label="Search tasks" placeholder="Search tasks by title or assignee...">
                     </div>
                     <div class="tasks-status-filter">
-                        <select id="filter-task-status" class="form-input">
+                        <select id="filter-task-status" aria-label="Filter by status" class="form-input">
                             <option value="">All Statuses</option>
                             <option value="assigned">Assigned</option>
                             <option value="in_progress">In Progress</option>
@@ -91,34 +92,34 @@
                 <div class="modal-body">
                     <input type="hidden" id="task-editing-id" value="">
                     <div class="form-group">
-                        <label class="form-label">Task Title <span style="color:red">*</span></label>
+                        <label class="form-label" for="task-title">Task Title <span style="color:red">*</span></label>
                         <input type="text" id="task-title" class="form-input" required
                             placeholder="e.g. Purchase food supplies">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Assign To (Volunteer/Admin) <span style="color:red">*</span></label>
+                        <label class="form-label" for="task-assignee">Assign To (Volunteer/Admin) <span style="color:red">*</span></label>
                         <select id="task-assignee" class="form-input" required>
                             <option value="">Loading users...</option>
                         </select>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Link to Event (Optional)</label>
+                        <label class="form-label" for="task-event">Link to Event (Optional)</label>
                         <select id="task-event" class="form-input">
                             <option value="">No Event Linked</option>
                         </select>
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label">Estimated Reward (Hours)</label>
+                        <label class="form-label" for="task-est-hours">Estimated Reward (Hours)</label>
                         <input type="number" id="task-est-hours" class="form-input" placeholder="e.g. 2.5" step="0.5" min="0">
                     </div>
                     
                     <div class="form-group">
-                        <label class="form-label">Deadline</label>
+                        <label class="form-label" for="task-deadline">Deadline</label>
                         <input type="datetime-local" id="task-deadline" class="form-input">
                     </div>
                     <div class="form-group" style="grid-column: span 2;">
-                        <label class="form-label">Description (URLs will be auto-linked)</label>
+                        <label class="form-label" for="task-desc">Description (URLs will be auto-linked)</label>
                         <textarea id="task-desc" class="form-input" rows="4" placeholder="Task instructions..."></textarea>
                     </div>
 
@@ -319,12 +320,13 @@
     </div>
 
     <!-- Corrected Scripts Path -->
+    <script src="../../js/config.js"></script>
+    <script src="../../js/utils.js"></script>
     <script src="../../js/api.js"></script>
     <script src="../../js/auth.js"></script>
     <script src="main.js"></script>
     <script src="../../js/admin/tasks.js"></script>
     <script src="../../js/pwa.js"></script>
-    <script src="../../js/protect.js"></script>
 
 </body>
 

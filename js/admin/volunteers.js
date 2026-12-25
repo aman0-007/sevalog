@@ -2,35 +2,40 @@
 // VOLUNTEERS.JS (Admin Volunteer Directory)
 // ==========================================
 
-let volunteersData = [];
-let currentViewingUser = null;
+const { esc, jsArg } = Utils;
+const PAGE_SIZE = 50;
 
-// 1. Fetch Lightweight Profiles from Database
-async function loadVolunteers() {
-    const tbody = document.getElementById('volunteers-table-body');
-    
+let currentViewingUser = null;
+let volunteersPage = 1;
+let volunteersRequest = 0; // only the newest answer is shown
+
+// 1. Load one page of volunteers. Search and status filter run in the database,
+// so they cover everyone and not only the rows on screen.
+async function loadVolunteers(page = volunteersPage) {
+    volunteersPage = page;
+    const request = ++volunteersRequest;
+    const params = new URLSearchParams({ limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE });
+    const search = document.getElementById('directory-search-input').value.trim();
+    const status = document.getElementById('directory-status-filter').value;
+    if (search) params.set('search', search);
+    if (status) params.set('status', status);
+
     try {
-        const response = await ApiClient.request('/admin/volunteers', 'GET');
-        
-        // FIX 1: Safely handle pagination wrapper if present
-        volunteersData = response.data.data || response.data || [];
-        renderTable(volunteersData);
+        const { data, pagination } = await ApiClient.request(`/admin/volunteers?${params}`);
+        if (request !== volunteersRequest) return;
+        if (data.length === 0 && page > 1) return loadVolunteers(page - 1);
+        renderTable(data);
+        document.getElementById('directory-search-count').innerText = `${pagination.totalRecords} ${pagination.totalRecords === 1 ? 'Volunteer' : 'Volunteers'}`;
+        Utils.renderPager(document.getElementById('volunteers-pager'), pagination, loadVolunteers);
     } catch (error) {
-        tbody.innerHTML = `<tr><td colspan="5" style="color: red; text-align:center;">Error: ${error.message}</td></tr>`;
+        if (request !== volunteersRequest) return;
+        document.getElementById('volunteers-table-body').innerHTML = `<tr><td colspan="4" style="color: #EF4444; text-align:center;">Could not load volunteers: ${esc(error.message)}</td></tr>`;
     }
 }
 
 // 2. Render Table Function
 function renderTable(dataToRender) {
     const tbody = document.getElementById('volunteers-table-body');
-    const searchCount = document.getElementById('directory-search-count');
-    
-    if (searchCount) {
-        const total = volunteersData.length;
-        const showing = dataToRender ? dataToRender.length : 0;
-        searchCount.innerText = showing === total ? `${total} Volunteers` : `${showing} of ${total} Volunteers`;
-    }
-
     if (!dataToRender || dataToRender.length === 0) {
         tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding: 32px;">No volunteers found.</td></tr>`;
         return;
@@ -41,18 +46,18 @@ function renderTable(dataToRender) {
         const joinedDate = vol.created_at ? new Date(vol.created_at).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : '--';
 
         return `
-        <tr onclick="viewProfile('${vol.user_id}')">
+        <tr onclick="viewProfile(${jsArg(vol.user_id)})" onkeydown="if (event.key === 'Enter') this.click()" tabindex="0" style="cursor: pointer;">
             <td class="col-volunteer">
                 <div class="volunteer-name-cell">
-                    <span class="volunteer-name-text" style="font-weight: 600; color: var(--text-main); ${!vol.is_active ? 'text-decoration: line-through; color: var(--text-muted);' : ''}">${fullName || 'Anonymous'}</span>
+                    <span class="volunteer-name-text" style="font-weight: 600; color: var(--text-main); ${!vol.is_active ? 'text-decoration: line-through; color: var(--text-muted);' : ''}">${esc(fullName || 'Anonymous')}</span>
                 </div>
             </td>
             <td class="col-contact">
-                <div style="font-size: 13px; font-weight: 500; color: var(--text-main); word-break: break-word; overflow-wrap: anywhere;">${vol.email || '--'}</div>
-                <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">${vol.phone_number || '--'}</div>
+                <div style="font-size: 13px; font-weight: 500; color: var(--text-main); word-break: break-word; overflow-wrap: anywhere;">${esc(vol.email || '--')}</div>
+                <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">${esc(vol.phone_number || '--')}</div>
             </td>
             <td class="col-location">
-                <div style="font-size: 13px; font-weight: 500; color: var(--text-main);">${vol.city || 'Mumbai'}</div>
+                <div style="font-size: 13px; font-weight: 500; color: var(--text-main);">${esc(vol.city || '--')}</div>
                 <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Joined ${joinedDate}</div>
             </td>
             <td class="col-hours" style="text-align: right; font-weight: 600; color: ${vol.is_active ? 'var(--accent)' : 'var(--text-muted)'}; white-space: nowrap;">
@@ -62,64 +67,22 @@ function renderTable(dataToRender) {
     `}).join('');
 }
 
-// 3. Search Bar Logic (Name, Email, or Mobile Number)
-function filterVolunteers(query) {
-    const cleanTerm = (query || '').toLowerCase().trim();
-    const numericTerm = cleanTerm.replace(/[^0-9]/g, '');
-
-    if (!cleanTerm) {
-        renderTable(volunteersData);
-        return;
-    }
-
-    const filteredData = volunteersData.filter(vol => {
-        const fullName = `${vol.first_name || ''} ${vol.last_name || ''}`.toLowerCase();
-        const email = (vol.email || '').toLowerCase();
-        const rawPhone = (vol.phone_number || '').toLowerCase();
-        const numericPhone = rawPhone.replace(/[^0-9]/g, '');
-
-        const matchesName = fullName.includes(cleanTerm);
-        const matchesEmail = email.includes(cleanTerm);
-        const matchesPhone = rawPhone.includes(cleanTerm) || (numericTerm && numericPhone.includes(numericTerm));
-
-        return matchesName || matchesEmail || matchesPhone;
-    });
-
-    renderTable(filteredData);
-}
-
-// Attach listeners for both header search and in-page directory search
+// 3. Search and filter
 const dirSearchInput = document.getElementById('directory-search-input');
 const dirSearchClear = document.getElementById('directory-search-clear');
-const topSearchInput = document.getElementById('search-input');
+const searchSoon = Utils.debounce(() => loadVolunteers(1), 300);
 
-if (dirSearchInput) {
-    dirSearchInput.addEventListener('input', (e) => {
-        const val = e.target.value;
-        if (dirSearchClear) dirSearchClear.style.display = val ? 'inline-flex' : 'none';
-        if (topSearchInput) topSearchInput.value = val;
-        filterVolunteers(val);
-    });
-}
-
-if (dirSearchClear) {
-    dirSearchClear.addEventListener('click', () => {
-        if (dirSearchInput) dirSearchInput.value = '';
-        if (topSearchInput) topSearchInput.value = '';
-        dirSearchClear.style.display = 'none';
-        filterVolunteers('');
-        if (dirSearchInput) dirSearchInput.focus();
-    });
-}
-
-if (topSearchInput) {
-    topSearchInput.addEventListener('input', (e) => {
-        const val = e.target.value;
-        if (dirSearchInput) dirSearchInput.value = val;
-        if (dirSearchClear) dirSearchClear.style.display = val ? 'inline-flex' : 'none';
-        filterVolunteers(val);
-    });
-}
+dirSearchInput.addEventListener('input', () => {
+    dirSearchClear.style.display = dirSearchInput.value ? 'inline-flex' : 'none';
+    searchSoon();
+});
+dirSearchClear.addEventListener('click', () => {
+    dirSearchInput.value = '';
+    dirSearchClear.style.display = 'none';
+    dirSearchInput.focus();
+    loadVolunteers(1);
+});
+document.getElementById('directory-status-filter').addEventListener('change', () => loadVolunteers(1));
 
 // 4. Fetch & View Single Profile Modal Logic
 window.viewProfile = async function(userId) {
@@ -150,7 +113,7 @@ window.viewProfile = async function(userId) {
         document.getElementById('modal-email').innerText = user.email;
         document.getElementById('modal-phone').innerText = user.phone_number || '--';
         
-        const dob = user.date_of_birth ? new Date(user.date_of_birth).toLocaleDateString('en-IN') : '--';
+        const dob = Utils.formatDate(user.date_of_birth);
         document.getElementById('modal-demographics').innerText = `${dob} / ${user.gender || '--'}`;
         document.getElementById('modal-blood').innerText = user.blood_group || 'Unknown';
 
@@ -159,14 +122,14 @@ window.viewProfile = async function(userId) {
         const profStr = [user.profession, user.college_name].filter(Boolean).join(' / ');
         document.getElementById('modal-profession').innerText = profStr || '--';
         
-        const addressStr = [user.residential_address, user.city, user.pincode].filter(Boolean).join(', ');
+        const addressStr = [user.residential_address, user.city, user.state, user.pincode].filter(Boolean).join(', ');
         document.getElementById('modal-address').innerText = addressStr || '--';
 
         // Card 3: Emergency & Medical
         const emergName = user.emergency_contact_name || '--';
         const emergRel = user.emergency_contact_relation ? `(${user.emergency_contact_relation})` : '';
         const emergPhone = user.emergency_contact_number || '--';
-        document.getElementById('modal-emergency-contact').innerHTML = `${emergName} ${emergRel}<br><span style="font-size:12px; font-weight:400;">${emergPhone}</span>`;
+        document.getElementById('modal-emergency-contact').innerHTML = `${esc(emergName)} ${esc(emergRel)}<br><span style="font-size:12px; font-weight:400;">${esc(emergPhone)}</span>`;
         
         const medicalElement = document.getElementById('modal-medical');
         if(user.medical_conditions) {
@@ -181,7 +144,7 @@ window.viewProfile = async function(userId) {
         const renderTags = (arr, elementId) => {
             const container = document.getElementById(elementId);
             container.innerHTML = (arr && arr.length > 0) 
-                ? arr.map(item => `<span class="skill-tag">${item}</span>`).join('') 
+                ? arr.map(item => `<span class="skill-tag">${esc(item)}</span>`).join('') 
                 : `<span style="font-size: 13px; color: var(--text-muted); font-style: italic;">None provided</span>`;
         };
 
@@ -221,14 +184,14 @@ window.viewProfile = async function(userId) {
                         <tbody>`;
             
             historyHtml += user.attendance_history.map((record, index) => {
-                const dateStr = record.event_date ? new Date(record.event_date).toLocaleDateString('en-IN') : '--';
+                const dateStr = Utils.formatDate(record.event_date);
                 const status = (record.status || 'registered').toLowerCase();
                 const statusColor = status === 'present' ? '#10B981' : (['withdrawn', 'absent'].includes(status) ? '#EF4444' : 'var(--text-muted)');
-                const hours = parseFloat(record.hours_logged || record.hours_attended || 0).toFixed(1);
+                const hours = parseFloat(record.hours_logged || 0).toFixed(2);
                 return `<tr style="border-bottom: 1px solid var(--border);">
-                    <td style="padding: 10px; font-weight: 500;">${record.title || 'Untitled Event'}</td>
+                    <td style="padding: 10px; font-weight: 500;">${esc(record.title || 'Untitled Event')}</td>
                     <td style="padding: 10px; color: var(--text-muted);">${dateStr}</td>
-                    <td style="padding: 10px; color: ${statusColor}; font-weight: 600;">${status.toUpperCase()}</td>
+                    <td style="padding: 10px; color: ${statusColor}; font-weight: 600;">${esc(status.toUpperCase())}</td>
                     <td style="padding: 10px; font-weight: 600;">${hours} hrs</td>
                     <td style="padding: 10px; text-align: right;">
                         <button type="button" class="btn-secondary" style="padding: 3px 8px; font-size: 11.5px; display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; cursor: pointer;" onclick="openPatchAttendanceModal(event, ${index})" title="Adjust hours or status (PATCH)">
@@ -258,17 +221,17 @@ window.viewProfile = async function(userId) {
             document.getElementById('modal-body-content').appendChild(actionContainer);
         }
 
-        if (user.is_active && user.role !== 'admin') {
-            // Cannot deactivate other admins, but can deactivate volunteers
-            actionContainer.innerHTML = `
-                <button class="btn-secondary" style="color: #EF4444; border-color: rgba(239, 68, 68, 0.3);" onclick="deactivateVolunteer('${user.user_id}', '${fullName.replace(/'/g, "\\'")}')">
-                    <i data-lucide="user-x" style="width: 14px; height: 14px; display: inline; margin-bottom: -2px;"></i> Deactivate Volunteer
-                </button>
-            `;
-        } else if (!user.is_active) {
-            actionContainer.innerHTML = `<span style="color: #EF4444; font-size: 13px; font-weight: 600;"><i data-lucide="user-x" style="width: 14px; height: 14px; display: inline; margin-bottom: -2px;"></i> Account Deactivated</span>`;
+        const actionButton = (action, icon, label, color) => `
+            <button type="button" class="btn-secondary" style="color: ${color};" onclick="${action}">
+                <i data-lucide="${icon}" style="width: 14px; height: 14px; display: inline; margin-bottom: -2px;"></i> ${label}
+            </button>`;
+        if (user.role === 'admin') {
+            actionContainer.innerHTML = '';
+        } else if (user.is_active) {
+            actionContainer.innerHTML = actionButton('openEditContactModal()', 'user-pen', 'Edit Name & Contact', 'var(--text-main)')
+                + ' ' + actionButton(`deactivateVolunteer(${jsArg(user.user_id)}, ${jsArg(fullName)})`, 'user-x', 'Deactivate Volunteer', '#EF4444');
         } else {
-            actionContainer.innerHTML = ``; // Hide for active admins
+            actionContainer.innerHTML = actionButton(`reactivateVolunteer(${jsArg(user.user_id)}, ${jsArg(fullName)})`, 'user-check', 'Reactivate Volunteer', '#10B981');
         }
 
         // Reveal content
@@ -283,17 +246,64 @@ window.viewProfile = async function(userId) {
 
 // 5. Handle Deactivation API Call
 window.deactivateVolunteer = async function(userId, name) {
-    if(!confirm(`WARNING: Are you sure you want to deactivate ${name}?\n\nThis will soft-delete their account and automatically withdraw them from all upcoming events. This action cannot be easily undone.`)) return;
+    if(!confirm(`WARNING: Are you sure you want to deactivate ${name}?\n\nThey can no longer sign in and are withdrawn from all upcoming events. You can reactivate the account later, but not the withdrawn registrations.`)) return;
     
     try {
         await ApiClient.request(`/admin/volunteers/${userId}`, 'DELETE');
         alert(`${name}'s account has been successfully deactivated.`);
-        closeModal();
+        window.closeModal();
         loadVolunteers(); // Refresh table so they show up grayed out
     } catch (error) {
         alert(`Failed to deactivate: ${error.message}`);
     }
 }
+
+window.reactivateVolunteer = async function(userId, name) {
+    if (!confirm(`Reactivate ${name}? They can sign in again with their old password.`)) return;
+    try {
+        await ApiClient.request(`/admin/volunteers/${userId}/reactivate`, 'POST');
+        await window.viewProfile(userId);
+        loadVolunteers();
+    } catch (error) {
+        alert(`Failed to reactivate: ${error.message}`);
+    }
+};
+
+// Name, email and phone. Volunteers cannot change their own email or phone.
+window.openEditContactModal = function() {
+    if (!currentViewingUser) return;
+    for (const [id, field] of [['contact-first-name', 'first_name'], ['contact-last-name', 'last_name'], ['contact-email', 'email'], ['contact-phone', 'phone_number']]) {
+        document.getElementById(id).value = currentViewingUser[field] || '';
+    }
+    document.getElementById('editContactModal').classList.add('active');
+};
+
+window.closeEditContactModal = function() {
+    document.getElementById('editContactModal').classList.remove('active');
+};
+
+window.saveContact = async function(e) {
+    e.preventDefault();
+    const button = document.getElementById('contact-submit-btn');
+    const value = (id) => document.getElementById(id).value.trim();
+    const { user_id: userId } = currentViewingUser;
+    button.disabled = true;
+    try {
+        await ApiClient.request(`/admin/volunteers/${userId}`, 'PATCH', {
+            firstName: value('contact-first-name'),
+            lastName: value('contact-last-name'),
+            email: value('contact-email'),
+            phoneNumber: value('contact-phone'),
+        });
+        window.closeEditContactModal();
+        await window.viewProfile(userId);
+        loadVolunteers();
+    } catch (error) {
+        alert(`Failed to save: ${error.message}`);
+    } finally {
+        button.disabled = false;
+    }
+};
 
 window.closeModal = function() { 
     document.getElementById('profileModal').classList.remove('active'); 
@@ -303,13 +313,8 @@ window.closeModal = function() {
 // 6. ATTENDANCE PATCH MODAL (PATCH /api/admin/events/{id}/attendance/{regId})
 // ==========================================
 
-function toLocalDatetimeString(isoStr) {
-    if (!isoStr) return '';
-    const d = new Date(isoStr);
-    if (isNaN(d.getTime())) return '';
-    const pad = n => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
+const toLocalDatetimeString = Utils.toDateTimeInput;
+let patchRecord = null;
 
 window.openPatchAttendanceModal = function(e, index) {
     if (e) e.stopPropagation();
@@ -318,18 +323,15 @@ window.openPatchAttendanceModal = function(e, index) {
     const record = currentViewingUser.attendance_history[index];
     if (!record) return;
 
-    // Resolve event ID and registration ID
-    const eventId = record.event_id || record.eventId || (record.event && record.event.id) || record.id;
-    const regId = record.registration_id || record.reg_id || record.attendance_id || (record.event_id ? record.id : null) || record.id;
-    const userId = currentViewingUser.user_id || currentViewingUser.id;
-
-    document.getElementById('patch-reg-id').value = regId || '';
-    document.getElementById('patch-event-id').value = eventId || '';
+    patchRecord = record;
+    const userId = currentViewingUser.user_id;
+    document.getElementById('patch-reg-id').value = record.attendance_id;
+    document.getElementById('patch-event-id').value = record.event_id;
     document.getElementById('patch-user-id').value = userId || '';
 
     // Context Card
     document.getElementById('patch-event-title').innerText = record.title || 'Event Record';
-    const dateStr = record.event_date ? new Date(record.event_date).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : 'Date N/A';
+    const dateStr = Utils.formatDate(record.event_date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }, 'Date N/A');
     document.getElementById('patch-event-date').innerText = dateStr;
     const volName = `${currentViewingUser.first_name || ''} ${currentViewingUser.last_name || ''}`.trim() || 'Volunteer';
     document.getElementById('patch-volunteer-name').innerText = volName;
@@ -339,7 +341,7 @@ window.openPatchAttendanceModal = function(e, index) {
     if (statusSelect) statusSelect.value = (record.status || 'registered').toLowerCase();
 
     const hoursInput = document.getElementById('patch-hours');
-    if (hoursInput) hoursInput.value = parseFloat(record.hours_logged || record.hours_attended || 0);
+    if (hoursInput) hoursInput.value = parseFloat(record.hours_logged || 0);
 
     const checkInInput = document.getElementById('patch-checkin-time');
     if (checkInInput) checkInInput.value = toLocalDatetimeString(record.check_in_time);
@@ -348,7 +350,7 @@ window.openPatchAttendanceModal = function(e, index) {
     if (checkOutInput) checkOutInput.value = toLocalDatetimeString(record.check_out_time);
 
     const remarksInput = document.getElementById('patch-remarks');
-    if (remarksInput) remarksInput.value = record.remarks || record.notes || '';
+    if (remarksInput) remarksInput.value = record.admin_remarks || '';
 
     const modal = document.getElementById('patchAttendanceModal');
     if (modal) modal.classList.add('active');
@@ -365,25 +367,22 @@ window.setPatchHoursPreset = function(hrs) {
     if (input) input.value = hrs;
 };
 
-window.setPatchCheckInNow = function() {
-    const input = document.getElementById('patch-checkin-time');
-    if (input) input.value = toLocalDatetimeString(new Date().toISOString());
+// New times decide the hours, until somebody types other hours.
+window.updatePatchHours = function() {
+    const start = document.getElementById('patch-checkin-time').value;
+    const end = document.getElementById('patch-checkout-time').value;
+    const hours = start && end ? (new Date(end) - new Date(start)) / 3600000 : 0;
+    document.getElementById('patch-hours').value = Math.max(0, Math.round(hours * 100) / 100);
 };
 
-window.clearPatchCheckIn = function() {
-    const input = document.getElementById('patch-checkin-time');
-    if (input) input.value = '';
-};
-
-window.setPatchCheckOutNow = function() {
-    const input = document.getElementById('patch-checkout-time');
-    if (input) input.value = toLocalDatetimeString(new Date().toISOString());
-};
-
-window.clearPatchCheckOut = function() {
-    const input = document.getElementById('patch-checkout-time');
-    if (input) input.value = '';
-};
+function setPatchTime(id, value) {
+    document.getElementById(id).value = value;
+    window.updatePatchHours();
+}
+window.setPatchCheckInNow = () => setPatchTime('patch-checkin-time', toLocalDatetimeString(new Date()));
+window.clearPatchCheckIn = () => setPatchTime('patch-checkin-time', '');
+window.setPatchCheckOutNow = () => setPatchTime('patch-checkout-time', toLocalDatetimeString(new Date()));
+window.clearPatchCheckOut = () => setPatchTime('patch-checkout-time', '');
 
 window.savePatchAttendance = async function(e) {
     if (e) e.preventDefault();
@@ -410,30 +409,23 @@ window.savePatchAttendance = async function(e) {
     }
 
     try {
-        // Construct partial PATCH payload
+        // Send only what changed
         const payload = {};
-        if (statusVal) payload.status = statusVal;
-        if (hoursVal !== '' && !isNaN(hoursVal)) payload.hours_logged = parseFloat(hoursVal);
-        if (checkInVal) {
-            payload.check_in_time = new Date(checkInVal).toISOString();
-        } else {
-            payload.check_in_time = null;
-        }
-        if (checkOutVal) {
-            payload.check_out_time = new Date(checkOutVal).toISOString();
-        } else {
-            payload.check_out_time = null;
-        }
-        if (remarksVal) payload.remarks = remarksVal;
+        if (statusVal !== patchRecord.status) payload.status = statusVal;
+        if (checkInVal !== toLocalDatetimeString(patchRecord.check_in_time)) payload.check_in_time = Utils.fromDateTimeInput(checkInVal);
+        if (checkOutVal !== toLocalDatetimeString(patchRecord.check_out_time)) payload.check_out_time = Utils.fromDateTimeInput(checkOutVal);
+        if (Number(hoursVal) !== Number(patchRecord.hours_logged || 0)) payload.hours_logged = Number(hoursVal);
+        if (remarksVal !== (patchRecord.admin_remarks || '')) payload.admin_remarks = remarksVal || null;
+        if (Object.keys(payload).length === 0) return window.closePatchAttendanceModal();
 
         // Execute PATCH /api/admin/events/{id}/attendance/{regId}
         await ApiClient.request(`/admin/events/${eventId}/attendance/${regId}`, 'PATCH', payload);
 
-        closePatchAttendanceModal();
+        window.closePatchAttendanceModal();
 
         // Refresh the profile data and background table so updated hours & status display instantly
         if (userId) {
-            await viewProfile(userId);
+            await window.viewProfile(userId);
         }
         loadVolunteers();
     } catch (err) {
@@ -447,4 +439,4 @@ window.savePatchAttendance = async function(e) {
 };
 
 // 7. Initialize Data on Load
-document.addEventListener('DOMContentLoaded', loadVolunteers);
+document.addEventListener('DOMContentLoaded', () => ApiClient.getToken() && loadVolunteers(1));

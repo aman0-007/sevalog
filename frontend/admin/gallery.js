@@ -1,146 +1,106 @@
-// ==========================================
-// GALLERY.JS (Image Uploads & Impact Grid)
-// LocalStorage / API-safe fallback
-// ==========================================
+// Gallery posts: photo, category and short text. Shown to everyone on the Seva Hub page.
+const { esc, jsArg } = Utils;
+const PAGE_SIZE = 12;
+const MAX_IMAGE_SIDE = 1280;
+let galleryPage = 1;
 
-const DEFAULT_ACTIVITIES = [
-    {
-        title: "Swachhata Pakhwada Drive",
-        description: "Mass cleanliness and environmental awareness drive across Chembur central transit areas.",
-        total_beneficiaries: 1200,
-        impact_category: "Cleanliness",
-        image_url: "https://images.unsplash.com/photo-1618477461853-cf6ed80faba5?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80"
-    },
-    {
-        title: "Youth English Literacy Camp",
-        description: "Weekend coaching sessions teaching spoken English, foundational grammar, and interview skills.",
-        total_beneficiaries: 340,
-        impact_category: "Teaching",
-        image_url: "https://images.unsplash.com/photo-1427504494785-3a9ca7044f45?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80"
-    },
-    {
-        title: "Sunday Annadanam & Food Distribution",
-        description: "Warm, nutritious meal packets prepared and served to underprivileged families.",
-        total_beneficiaries: 850,
-        impact_category: "Food Drive",
-        image_url: "https://images.unsplash.com/photo-1593113598332-cd288d649433?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80"
-    }
-];
+window.openModal = () => document.getElementById('activityModal').classList.add('active');
+window.closeModal = () => {
+    document.getElementById('activityModal').classList.remove('active');
+    document.getElementById('activityForm').reset();
+    document.getElementById('image-preview').style.display = 'none';
+};
 
-// 1. Modal & Preview Controls
-function openModal() { document.getElementById('activityModal').classList.add('active'); }
-function closeModal() { 
-    document.getElementById('activityModal').classList.remove('active'); 
-    document.getElementById('activityForm').reset(); 
-    document.getElementById('image-preview').style.display = 'none'; 
+// Phone photos are much larger than needed. Scale them down before sending.
+async function toSmallJpeg(file) {
+    const bitmap = await createImageBitmap(file).catch(() => {
+        throw new Error('This file is not a picture that the browser can read. Use a JPEG or PNG file.');
+    });
+    const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#ffffff'; // transparent areas would turn black
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    return canvas.toDataURL('image/jpeg', 0.82);
 }
 
-function previewImage(event) {
-    const reader = new FileReader();
-    reader.onload = () => {
-        const preview = document.getElementById('image-preview');
-        preview.src = reader.result;
-        preview.style.display = 'block';
-    };
-    if (event.target.files && event.target.files[0]) {
-        reader.readAsDataURL(event.target.files[0]);
+window.previewImage = (event) => {
+    const file = event.target.files[0];
+    const preview = document.getElementById('image-preview');
+    if (!file) {
+        preview.style.display = 'none';
+        return;
     }
-}
+    const url = URL.createObjectURL(file);
+    preview.onload = () => URL.revokeObjectURL(url);
+    preview.src = url;
+    preview.style.display = 'block';
+};
 
-// 2. Fetch and Render Gallery
-async function loadGallery() {
+async function loadGallery(page = galleryPage) {
+    galleryPage = page;
     const grid = document.getElementById('gallery-grid');
-    if (!grid) return;
-
-    let activities = [];
     try {
-        const saved = localStorage.getItem('sevalog_gallery_activities');
-        if (saved) {
-            activities = JSON.parse(saved);
-        }
-    } catch (e) {
-        console.warn("Could not read local gallery data:", e);
-    }
-
-    if (!activities || activities.length === 0) {
-        activities = DEFAULT_ACTIVITIES;
-    }
-
-    grid.innerHTML = activities.map(act => `
-        <div class="activity-card">
-            <img src="${escapeHTML(act.image_url)}" class="activity-image" alt="${escapeHTML(act.title)}">
-            <div class="activity-content">
-                <h3>${escapeHTML(act.title)}</h3>
-                <p>${escapeHTML(act.description || 'No description provided.')}</p>
-                <div class="impact-badges">
-                    <div class="impact-item"><i data-lucide="users"></i> ${act.total_beneficiaries || 0} Reached</div>
-                    <div class="impact-item"><i data-lucide="tag"></i> ${escapeHTML(act.impact_category || 'General')}</div>
+        const { data, pagination } = await ApiClient.request(`/public/gallery?limit=${PAGE_SIZE}&offset=${(page - 1) * PAGE_SIZE}`);
+        if (data.length === 0 && page > 1) return loadGallery(page - 1);
+        grid.innerHTML = data.length === 0 ? '<p style="color: var(--text-muted);">No posts yet. Use "Post Activity" to add the first one.</p>' : data.map((post) => `
+            <div class="activity-card">
+                <img src="${esc(ApiClient.baseUrl + post.image_path)}" class="activity-image" alt="${esc(post.title)}" loading="lazy">
+                <div class="activity-content">
+                    <h3>${esc(post.title)}</h3>
+                    <p>${esc(post.description || 'No description provided.')}</p>
+                    <div class="impact-badges">
+                        <div class="impact-item"><i data-lucide="users"></i> ${esc(post.people_reached)} Reached</div>
+                        <div class="impact-item"><i data-lucide="tag"></i> ${esc(post.category)}</div>
+                        <button type="button" class="icon-btn" onclick="deletePost(${jsArg(post.post_id)}, ${jsArg(post.title)})" aria-label="Delete ${esc(post.title)}"><i data-lucide="trash-2"></i></button>
+                    </div>
                 </div>
-            </div>
-        </div>
-    `).join('');
-    
-    if (window.lucide) lucide.createIcons();
+            </div>`).join('');
+        Utils.renderPager(document.getElementById('gallery-pager'), pagination, loadGallery);
+        if (window.lucide) lucide.createIcons();
+    } catch (error) {
+        grid.innerHTML = `<p style="color: #EF4444;">The gallery could not be loaded: ${esc(error.message)}</p>`;
+    }
 }
 
-// 3. Handle Form Submission & Image Upload
+window.deletePost = async (id, title) => {
+    if (!confirm(`Delete "${title}" from the gallery?`)) return;
+    try {
+        await ApiClient.request(`/admin/gallery/${id}`, 'DELETE');
+        loadGallery();
+    } catch (error) {
+        alert(`Failed to delete the post: ${error.message}`);
+    }
+};
+
 document.getElementById('activityForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const btn = document.getElementById('submit-btn');
+    const button = document.getElementById('submit-btn');
     const file = document.getElementById('file-input').files[0];
-    
-    btn.innerText = "Publishing...";
-    btn.disabled = true;
+    if (!file) return alert('Please choose a photo.');
 
+    button.innerText = 'Publishing...';
+    button.disabled = true;
     try {
-        let imageUrl = "https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80";
-        if (file) {
-            imageUrl = await new Promise((resolve) => {
-                const reader = new FileReader();
-                reader.onload = () => resolve(reader.result);
-                reader.readAsDataURL(file);
-            });
-        }
-
-        const newActivity = {
-            title: document.getElementById('act-title').value,
-            description: document.getElementById('act-desc').value,
-            total_beneficiaries: document.getElementById('act-reached').value,
-            impact_category: document.getElementById('act-category').value,
-            image_url: imageUrl,
-            created_at: new Date().toISOString()
-        };
-
-        let currentList = [];
-        try {
-            const saved = localStorage.getItem('sevalog_gallery_activities');
-            currentList = saved ? JSON.parse(saved) : [...DEFAULT_ACTIVITIES];
-        } catch (e) {
-            currentList = [...DEFAULT_ACTIVITIES];
-        }
-
-        currentList.unshift(newActivity);
-        localStorage.setItem('sevalog_gallery_activities', JSON.stringify(currentList));
-
-        closeModal();
-        loadGallery();
-    } catch (err) {
-        alert("Failed to save post: " + err.message);
+        await ApiClient.request('/admin/gallery', 'POST', {
+            title: document.getElementById('act-title').value.trim(),
+            description: document.getElementById('act-desc').value.trim() || null,
+            people_reached: Number(document.getElementById('act-reached').value) || 0,
+            category: document.getElementById('act-category').value,
+            image: await toSmallJpeg(file),
+        }, 60000);
+        window.closeModal();
+        loadGallery(1);
+    } catch (error) {
+        alert(`Failed to publish the post: ${error.message}`);
     } finally {
-        btn.innerText = "Publish Post";
-        btn.disabled = false;
+        button.innerText = 'Publish Post';
+        button.disabled = false;
     }
 });
 
-function escapeHTML(str) {
-    if (!str) return '';
-    return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-}
-
-// 4. Initialize Data on Load
-document.addEventListener('DOMContentLoaded', loadGallery);
+document.addEventListener('DOMContentLoaded', () => ApiClient.getToken() && loadGallery());

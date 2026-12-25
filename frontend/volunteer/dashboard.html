@@ -2,16 +2,17 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Volunteer Dashboard | SevaLog</title>
     
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@1.96.0/dist/umd/lucide.min.js" integrity="sha384-pCpzBAhbUvzob+JhWwO2IDuVvjbxosYZPe/7lSsOKZkaFA1ZrCfu4oSgZrj69AXt" crossorigin="anonymous"></script>
     
     <link rel="stylesheet" href="../public-layout.css">
     <link rel="stylesheet" href="volunteer-layout.css">
     <link rel="stylesheet" href="dashboard.css">
 
+    <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
     <!-- PWA Manifest -->
     <link rel="manifest" href="../../manifest.json">
 
@@ -19,7 +20,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="SevaLog">
-    <link rel="apple-touch-icon" href="/assets/icons/icon-192x192.png">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
 
     <!-- Theme Color for Browser Chrome -->
     <meta name="theme-color" content="#3B82F6">
@@ -98,13 +99,6 @@
                         </div>
                     </section>
 
-                    <section class="dashboard-box animate-up delay-3">
-                        <div class="box-header">
-                            <h4>Suggested for You</h4>
-                        </div>
-                        <div id="suggested-events-list">
-                            </div>
-                    </section>
                 </div>
 
                 <div class="dashboard-col">
@@ -332,284 +326,14 @@
         </div>
     </div>
 
-    <!-- VOLUNTEER ACCOUNT SETTINGS MODAL -->
-    <div id="volunteer-settings-modal-overlay" class="settings-modal-overlay" onclick="handleSettingsOverlayClick(event)">
-        <div class="settings-modal-container" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
-            <!-- Modal Header -->
-            <div class="settings-modal-header">
-                <div class="settings-header-left">
-                    <button type="button" class="settings-back-btn" onclick="backToVolunteerProfileModal()" title="Back to Profile" aria-label="Back to Profile">
-                        <i data-lucide="arrow-left"></i>
-                    </button>
-                    <div class="settings-title-group">
-                        <div class="settings-title-badge">
-                            <i data-lucide="user-cog"></i>
-                            <span>Volunteer Account</span>
-                        </div>
-                        <h2 id="settings-modal-title">Account Settings</h2>
-                    </div>
-                </div>
-                <button type="button" class="sheet-close-btn" onclick="closeVolunteerSettingsModal()" aria-label="Close Settings">
-                    <i data-lucide="x"></i>
-                </button>
-            </div>
-
-            <!-- Tab Navigation Bar -->
-            <div class="settings-modal-tabs" role="tablist">
-                <button type="button" class="settings-tab-btn active" data-tab="tab-personal" onclick="switchSettingsTab('tab-personal')">
-                    <i data-lucide="user"></i>
-                    <span>Personal</span>
-                </button>
-                <button type="button" class="settings-tab-btn" data-tab="tab-skills" onclick="switchSettingsTab('tab-skills')">
-                    <i data-lucide="briefcase"></i>
-                    <span>Skills & Service</span>
-                </button>
-                <button type="button" class="settings-tab-btn" data-tab="tab-emergency" onclick="switchSettingsTab('tab-emergency')">
-                    <i data-lucide="heart-pulse"></i>
-                    <span>Emergency</span>
-                </button>
-                <button type="button" class="settings-tab-btn" data-tab="tab-security" onclick="switchSettingsTab('tab-security')">
-                    <i data-lucide="shield-check"></i>
-                    <span>Security</span>
-                </button>
-            </div>
-
-            <!-- Modal Body -->
-            <div class="settings-modal-body">
-                <!-- Form: Profile Details -->
-                <form id="modal-profile-form" onsubmit="handleModalProfileSubmit(event)">
-                    <!-- TAB 1: Personal -->
-                    <div class="settings-modal-panel active" id="modal-tab-personal">
-                        <div class="panel-intro">
-                            <h3>Personal Information</h3>
-                            <p>Update your volunteer identity and residential address.</p>
-                        </div>
-
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="modal-first-name">First Name <span class="req-star">*</span></label>
-                                <input type="text" id="modal-first-name" required placeholder="First name">
-                            </div>
-                            <div class="form-group">
-                                <label for="modal-last-name">Last Name <span class="req-star">*</span></label>
-                                <input type="text" id="modal-last-name" required placeholder="Last name">
-                            </div>
-                        </div>
-
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="modal-dob">Date of Birth</label>
-                                <input type="date" id="modal-dob">
-                            </div>
-                            <div class="form-group">
-                                <label for="modal-gender">Gender</label>
-                                <select id="modal-gender" class="form-input">
-                                    <option value="">Select Gender</option>
-                                    <option value="Male">Male</option>
-                                    <option value="Female">Female</option>
-                                    <option value="Other">Other</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="modal-blood-group">Blood Group</label>
-                            <select id="modal-blood-group" class="form-input">
-                                <option value="">Select Blood Group</option>
-                                <option value="A+">A+</option>
-                                <option value="A-">A-</option>
-                                <option value="B+">B+</option>
-                                <option value="B-">B-</option>
-                                <option value="AB+">AB+</option>
-                                <option value="AB-">AB-</option>
-                                <option value="O+">O+</option>
-                                <option value="O-">O-</option>
-                            </select>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="modal-address">Residential Address</label>
-                            <textarea id="modal-address" rows="2" placeholder="Full residential street address"></textarea>
-                        </div>
-
-                        <div class="form-row form-row-3">
-                            <div class="form-group">
-                                <label for="modal-city">City</label>
-                                <input type="text" id="modal-city" placeholder="City">
-                            </div>
-                            <div class="form-group">
-                                <label for="modal-state">State</label>
-                                <input type="text" id="modal-state" placeholder="State">
-                            </div>
-                            <div class="form-group">
-                                <label for="modal-pincode">Pincode</label>
-                                <input type="text" id="modal-pincode" placeholder="Pincode">
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- TAB 2: Skills & Service -->
-                    <div class="settings-modal-panel" id="modal-tab-skills">
-                        <div class="panel-intro">
-                            <h3>Background & Skills</h3>
-                            <p>Education, current vocation, and skills you bring to seva.</p>
-                        </div>
-
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="modal-education">Highest Education Level</label>
-                                <input type="text" id="modal-education" placeholder="e.g. Bachelor's Degree">
-                            </div>
-                            <div class="form-group">
-                                <label for="modal-college">College / University</label>
-                                <input type="text" id="modal-college" placeholder="e.g. IIT Bombay">
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="modal-profession">Profession / Vocation</label>
-                            <input type="text" id="modal-profession" placeholder="e.g. Software Engineer, Teacher, Student">
-                        </div>
-
-                        <div class="form-group">
-                            <label for="modal-skills">Skills <span class="label-hint">(Comma separated)</span></label>
-                            <input type="text" id="modal-skills" placeholder="e.g. Teaching, Event Coordination, First Aid">
-                        </div>
-
-                        <div class="form-group">
-                            <label for="modal-languages">Languages Spoken <span class="label-hint">(Comma separated)</span></label>
-                            <input type="text" id="modal-languages" placeholder="e.g. English, Hindi, Telugu, Marathi">
-                        </div>
-
-                        <div class="form-group">
-                            <label for="modal-activities">Interested Activities <span class="label-hint">(Comma separated)</span></label>
-                            <input type="text" id="modal-activities" placeholder="e.g. Food Distribution, Tree Plantation, Medical Camp">
-                        </div>
-                    </div>
-
-                    <!-- TAB 3: Emergency & Health -->
-                    <div class="settings-modal-panel" id="modal-tab-emergency">
-                        <div class="panel-intro">
-                            <h3>Emergency & Medical Information</h3>
-                            <p>Critical details for on-field safety during volunteer drives.</p>
-                        </div>
-
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="modal-emergency-name">Emergency Contact Name</label>
-                                <input type="text" id="modal-emergency-name" placeholder="Full name of contact">
-                            </div>
-                            <div class="form-group">
-                                <label for="modal-emergency-relation">Relationship</label>
-                                <input type="text" id="modal-emergency-relation" placeholder="e.g. Parent, Spouse, Sibling">
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="modal-emergency-phone">Emergency Contact Phone</label>
-                            <input type="tel" id="modal-emergency-phone" placeholder="10-digit mobile number">
-                        </div>
-
-                        <div class="form-group">
-                            <label for="modal-medical">Medical Conditions / Allergies (if any)</label>
-                            <textarea id="modal-medical" rows="3" placeholder="List any allergies, dietary or physical conditions coordinators should know"></textarea>
-                        </div>
-                    </div>
-
-                    <!-- Shared Action Bar for Tabs 1, 2, 3 -->
-                    <div class="settings-modal-footer" id="modal-profile-footer">
-                        <div class="settings-footer-left">
-                            <span id="modal-profile-msg" class="settings-status-msg"></span>
-                        </div>
-                        <div class="settings-footer-actions">
-                            <button type="button" class="btn-cancel-modal" onclick="closeVolunteerSettingsModal()">Cancel</button>
-                            <button type="submit" class="btn-save-modal" id="modal-save-profile-btn">
-                                <i data-lucide="check"></i>
-                                <span>Save Changes</span>
-                            </button>
-                        </div>
-                    </div>
-                </form>
-
-                <!-- TAB 4: Security & Password (Separate Form) -->
-                <div class="settings-modal-panel" id="modal-tab-security">
-                    <div class="panel-intro">
-                        <h3>Account Credentials & Security</h3>
-                        <p>Your verified login identifiers and password management.</p>
-                    </div>
-
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="modal-email">Registered Email</label>
-                            <input type="email" id="modal-email" class="input-readonly" readonly>
-                            <span class="field-note"><i data-lucide="lock"></i> Contact admin to change email</span>
-                        </div>
-                        <div class="form-group">
-                            <label for="modal-phone">Registered Phone</label>
-                            <input type="text" id="modal-phone" class="input-readonly" readonly>
-                            <span class="field-note"><i data-lucide="lock"></i> Verified login phone number</span>
-                        </div>
-                    </div>
-
-                    <div class="security-divider">
-                        <div class="divider-line"></div>
-                        <span class="divider-text">Change Password</span>
-                        <div class="divider-line"></div>
-                    </div>
-
-                    <form id="modal-password-form" onsubmit="handleModalPasswordSubmit(event)">
-                        <div class="form-group">
-                            <label for="modal-curr-pwd">Current Password <span class="req-star">*</span></label>
-                            <div class="password-input-wrap">
-                                <input type="password" id="modal-curr-pwd" required placeholder="Enter current password">
-                                <button type="button" class="pwd-toggle-btn" onclick="togglePasswordVisibility('modal-curr-pwd')" title="Toggle visibility" aria-label="Toggle password visibility">
-                                    <i data-lucide="eye"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="modal-new-pwd">New Password <span class="req-star">*</span></label>
-                                <div class="password-input-wrap">
-                                    <input type="password" id="modal-new-pwd" required minlength="6" placeholder="Min 6 characters">
-                                    <button type="button" class="pwd-toggle-btn" onclick="togglePasswordVisibility('modal-new-pwd')" title="Toggle visibility" aria-label="Toggle password visibility">
-                                        <i data-lucide="eye"></i>
-                                    </button>
-                                </div>
-                            </div>
-                            <div class="form-group">
-                                <label for="modal-confirm-pwd">Confirm New Password <span class="req-star">*</span></label>
-                                <div class="password-input-wrap">
-                                    <input type="password" id="modal-confirm-pwd" required minlength="6" placeholder="Retype new password">
-                                    <button type="button" class="pwd-toggle-btn" onclick="togglePasswordVisibility('modal-confirm-pwd')" title="Toggle visibility" aria-label="Toggle password visibility">
-                                        <i data-lucide="eye"></i>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="password-form-footer">
-                            <div id="modal-pwd-msg-wrap" style="min-height: 20px;">
-                                <span id="modal-pwd-msg" class="settings-status-msg"></span>
-                            </div>
-                            <button type="submit" class="btn-save-modal btn-update-pwd-full" id="modal-save-pwd-btn">
-                                <i data-lucide="key"></i>
-                                <span>Update Password</span>
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-
+    <script src="../../js/config.js"></script>
+    <script src="../../js/utils.js"></script>
     <script src="../../js/api.js"></script>
     <script src="../../js/auth.js"></script>
-
     <script src="../public-main.js"></script>
+
+    <script src="../../js/volunteer/shared.js"></script>
     <script src="../../js/volunteer/dashboard.js"></script>
     <script src="../../js/pwa.js"></script>
-    <script src="../../js/protect.js"></script>
 </body>
 </html>

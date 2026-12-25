@@ -3,19 +3,20 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Manage Volunteers | SevaLog</title>
     <link rel="stylesheet" href="layout.css">
     <link rel="stylesheet" href="volunteers.css">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
         rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@1.96.0/dist/umd/lucide.min.js" integrity="sha384-pCpzBAhbUvzob+JhWwO2IDuVvjbxosYZPe/7lSsOKZkaFA1ZrCfu4oSgZrj69AXt" crossorigin="anonymous"></script>
     <script>
         if (localStorage.getItem('theme') === 'dark' || (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
             document.documentElement.setAttribute('data-theme', 'dark');
         }
     </script>
 
+    <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
     <!-- PWA Manifest -->
     <link rel="manifest" href="../../manifest.json">
 
@@ -23,7 +24,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="SevaLog">
-    <link rel="apple-touch-icon" href="/assets/icons/icon-192x192.png">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
 
     <!-- Theme Color for Browser Chrome -->
     <meta name="theme-color" content="#3B82F6">
@@ -55,11 +56,16 @@
                 <div class="directory-search-wrapper" style="margin-bottom: 20px;">
                     <div class="directory-search-bar">
                         <i data-lucide="search" style="width: 18px; height: 18px; color: var(--text-muted); flex-shrink: 0;"></i>
-                        <input type="text" id="directory-search-input" placeholder="Search by name, email, or mobile number..." autocomplete="off">
+                        <input type="text" id="directory-search-input" aria-label="Search volunteers" placeholder="Search by name, email, or mobile number..." autocomplete="off">
                         <button id="directory-search-clear" type="button" class="icon-btn" style="display: none; padding: 4px;" aria-label="Clear search">
                             <i data-lucide="x" style="width: 16px; height: 16px;"></i>
                         </button>
                     </div>
+                    <select id="directory-status-filter" class="form-input" aria-label="Filter by account status" style="width: auto;">
+                        <option value="">All accounts</option>
+                        <option value="active">Active</option>
+                        <option value="inactive">Deactivated</option>
+                    </select>
                     <div id="directory-search-count" style="font-size: 13px; color: var(--text-muted); font-weight: 500; white-space: nowrap;"></div>
                 </div>
 
@@ -81,6 +87,7 @@
                         </tbody>
                     </table>
                 </div>
+                <nav class="pager" id="volunteers-pager" aria-label="Volunteer pages"></nav>
             </div>
         </main>
     </div>
@@ -96,7 +103,7 @@
                         <p id="modal-role-city">Fetching profile data...</p>
                     </div>
                 </div>
-                <button class="icon-btn" onclick="closeModal()"><i data-lucide="x"></i></button>
+                <button type="button" class="icon-btn" onclick="closeModal()" aria-label="Close"><i data-lucide="x"></i></button>
             </div>
 
             <div id="modal-body-content" style="display: none;">
@@ -177,6 +184,28 @@
         </div>
     </div>
 
+    <!-- Name, email and phone -->
+    <div class="modal-overlay" id="editContactModal" style="z-index: 300;">
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="contact-modal-title" style="max-width: 480px;">
+            <div class="modal-header">
+                <h2 id="contact-modal-title" style="font-size: 18px;">Edit Name &amp; Contact</h2>
+                <button type="button" class="icon-btn close-modal-btn" onclick="closeEditContactModal()" aria-label="Close modal"><i data-lucide="x"></i></button>
+            </div>
+            <form onsubmit="saveContact(event)">
+                <div class="modal-body">
+                    <div class="form-group"><label class="form-label" for="contact-first-name">First name</label><input type="text" id="contact-first-name" class="form-input" required maxlength="100"></div>
+                    <div class="form-group"><label class="form-label" for="contact-last-name">Last name</label><input type="text" id="contact-last-name" class="form-input" required maxlength="100"></div>
+                    <div class="form-group"><label class="form-label" for="contact-email">Email (used to sign in)</label><input type="email" id="contact-email" class="form-input" required maxlength="255"></div>
+                    <div class="form-group"><label class="form-label" for="contact-phone">Phone number</label><input type="tel" id="contact-phone" class="form-input" required maxlength="15"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="closeEditContactModal()">Cancel</button>
+                    <button type="submit" class="primary-btn" id="contact-submit-btn">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Adjust Event Attendance Modal (PATCH /api/admin/events/{id}/attendance/{regId}) -->
     <div class="modal-overlay" id="patchAttendanceModal" style="z-index: 300;">
         <div class="modal-content" style="max-width: 480px;">
@@ -227,30 +256,30 @@
                                 <button type="button" class="btn-secondary" style="padding: 1px 6px; font-size: 11px;" onclick="setPatchHoursPreset(4)">4h</button>
                             </div>
                         </div>
-                        <input type="number" id="patch-hours" class="form-input" step="0.1" min="0" max="24" required placeholder="0.0">
+                        <input type="number" id="patch-hours" class="form-input" step="0.01" min="0" max="24" required placeholder="0.0">
                     </div>
 
                     <!-- Timestamps -->
                     <div class="form-group" style="margin-bottom: 12px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                            <label class="form-label" style="margin: 0; font-size: 12.5px;">Check-In Time</label>
+                            <label class="form-label" style="margin: 0; font-size: 12.5px;" for="patch-checkin-time">Check-In Time</label>
                             <div style="display: flex; gap: 4px;">
                                 <button type="button" class="btn-secondary" style="padding: 1px 6px; font-size: 11px;" onclick="setPatchCheckInNow()">Now</button>
                                 <button type="button" class="btn-secondary" style="padding: 1px 6px; font-size: 11px;" onclick="clearPatchCheckIn()">Clear</button>
                             </div>
                         </div>
-                        <input type="datetime-local" id="patch-checkin-time" class="form-input" style="font-size: 12.5px;">
+                        <input type="datetime-local" id="patch-checkin-time" onchange="updatePatchHours()" class="form-input" style="font-size: 12.5px;">
                     </div>
 
                     <div class="form-group" style="margin-bottom: 16px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                            <label class="form-label" style="margin: 0; font-size: 12.5px;">Check-Out Time</label>
+                            <label class="form-label" style="margin: 0; font-size: 12.5px;" for="patch-checkout-time">Check-Out Time</label>
                             <div style="display: flex; gap: 4px;">
                                 <button type="button" class="btn-secondary" style="padding: 1px 6px; font-size: 11px;" onclick="setPatchCheckOutNow()">Now</button>
                                 <button type="button" class="btn-secondary" style="padding: 1px 6px; font-size: 11px;" onclick="clearPatchCheckOut()">Clear</button>
                             </div>
                         </div>
-                        <input type="datetime-local" id="patch-checkout-time" class="form-input" style="font-size: 12.5px;">
+                        <input type="datetime-local" id="patch-checkout-time" onchange="updatePatchHours()" class="form-input" style="font-size: 12.5px;">
                     </div>
 
                     <!-- Optional Remarks -->
@@ -385,12 +414,13 @@
         </div>
     </div>
 
+    <script src="../../js/config.js"></script>
+    <script src="../../js/utils.js"></script>
     <script src="../../js/api.js"></script>
     <script src="../../js/auth.js"></script>
     <script src="main.js"></script>
     <script src="../../js/admin/volunteers.js"></script>
     <script src="../../js/pwa.js"></script>
-    <script src="../../js/protect.js"></script>
 </body>
 
 </html>

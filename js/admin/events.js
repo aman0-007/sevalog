@@ -2,14 +2,18 @@
 // ADMIN EVENTS.JS (Master Controller)
 // ==========================================
 
+const { esc, jsArg } = Utils;
+const PAGE_SIZE = 25;
+
 let searchTimeout = null;
+let eventsPage = 1;
+let loadEventsRequest = 0; // only the newest answer is shown
 let currentActiveEventId = null;
 let currentActiveRoster = [];
 
 // ==========================================
 // ZONE 1: FORMATTERS & LOOKUPS
 // ==========================================
-const dateFormatter = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const formatTime = (timeString) => {
     if (!timeString) return '--';
     const [hours, minutes] = timeString.split(':');
@@ -32,9 +36,7 @@ function getEventBadges(event) {
     const primaryStatus = (event.dynamic_status || event.status || '').toLowerCase();
     
     // Time Boundary Math
-    const safeStartTime = event.start_time || '00:00:00';
-    const evDateStr = event.event_date ? event.event_date.split('T')[0] : new Date().toISOString().split('T')[0];
-    const startDateTime = new Date(`${evDateStr}T${safeStartTime}`);
+    const startDateTime = Utils.eventMoment(event, 'start_time');
     const minsToStart = (startDateTime - new Date()) / 60000;
     
     const isWithin30Mins = (minsToStart <= 30 && minsToStart > 0);
@@ -70,7 +72,7 @@ function debounceLoadEvents() {
         clearBtn.style.display = searchVal ? 'flex' : 'none';
     }
     if (searchTimeout) clearTimeout(searchTimeout);
-    searchTimeout = setTimeout(loadEvents, 350); 
+    searchTimeout = setTimeout(() => loadEvents(1), 350); 
 }
 
 function clearEventSearch() {
@@ -79,7 +81,7 @@ function clearEventSearch() {
         input.value = '';
         const clearBtn = document.getElementById('filter-search-clear');
         if (clearBtn) clearBtn.style.display = 'none';
-        loadEvents();
+        loadEvents(1);
     }
 }
 
@@ -98,14 +100,16 @@ function setStatusFilter(status, element) {
         element.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
     }
 
-    loadEvents();
+    loadEvents(1);
 }
 
 window.debounceLoadEvents = debounceLoadEvents;
 window.clearEventSearch = clearEventSearch;
 window.setStatusFilter = setStatusFilter;
 
-async function loadEvents() {
+async function loadEvents(page = eventsPage) {
+    eventsPage = page;
+    const request = ++loadEventsRequest;
     const tbody = document.getElementById('events-table-body');
     const params = new URLSearchParams();
     
@@ -118,11 +122,15 @@ async function loadEvents() {
     if (category) params.append('category', category);
     if (status) params.append('status', status);
     if (sortBy) params.append('sortBy', sortBy);
+    params.append('limit', PAGE_SIZE);
+    params.append('offset', (page - 1) * PAGE_SIZE);
 
     try {
         const response = await ApiClient.request(`/admin/events?${params.toString()}`, 'GET');
-        // FIX 1: Safely unpack the pagination wrapper
-        const events = response.data.data || response.data || []; 
+        if (request !== loadEventsRequest) return;
+        const events = response.data;
+        if (events.length === 0 && page > 1) return loadEvents(page - 1); // the last row of this page is gone
+        Utils.renderPager(document.getElementById('events-pager'), response.pagination, loadEvents);
 
         if (events.length === 0) {
             tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 32px; color: var(--text-muted);">No events found matching your criteria.</td></tr>`;
@@ -131,17 +139,13 @@ async function loadEvents() {
 
         tbody.innerHTML = events.map(ev => {
             const currentRegs = ev.volunteers_registered || 0; 
-            const maxVols = ev.max_volunteers || ev.volunteers_needed || 0;
-            const isFull = currentRegs >= maxVols;
+            const maxVols = ev.max_volunteers || '∞';
+            const isFull = Boolean(ev.max_volunteers) && currentRegs >= ev.max_volunteers;
             const badgeHtml = getEventBadges(ev);
             
             // Boundary math for Kiosk buttons
-            const safeStartTime = ev.start_time || '00:00:00';
-            const safeEndTime = ev.end_time || '23:59:59';
-            const dateObj = new Date(ev.event_date);
-            const evDateStr = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
-            const eventStart = new Date(`${evDateStr}T${safeStartTime}`);
-            const eventEnd = new Date(`${evDateStr}T${safeEndTime}`);
+            const eventStart = Utils.eventMoment(ev, 'start_time');
+            const eventEnd = Utils.eventMoment(ev, 'end_time');
             const now = new Date();
             
             const checkinOpenTime = new Date(eventStart.getTime() - (30 * 60 * 1000));
@@ -154,7 +158,7 @@ async function loadEvents() {
             let quickActions = '';
             if (['upcoming', 'ongoing', 'published'].includes(primaryStatus) && (canCheckIn || canCheckOut)) {
                 quickActions += `
-                    <button onclick="event.stopPropagation(); openQRModal('${ev.event_id}', '${ev.title.replace(/'/g, "\\'")}')" 
+                    <button onclick="event.stopPropagation(); openQRModal(${jsArg(ev.event_id)}, ${jsArg(ev.title)})" 
                             title="Launch Attendance Kiosk"
                             style="background: transparent; color: var(--primary, #3B82F6); border: 1px solid var(--primary, #3B82F6); padding: 6px 12px; border-radius: 6px; font-weight: 600; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
                         <i data-lucide="qr-code" style="width: 14px; height: 14px;"></i> Kiosk
@@ -162,18 +166,18 @@ async function loadEvents() {
             }
 
             return `
-            <tr onclick="openDetailsModal('${ev.event_id}')" style="cursor: pointer;">
-                <td style="font-weight: 600; min-width: 160px;">${ev.title}</td>
+            <tr onclick="openDetailsModal(${jsArg(ev.event_id)})" onkeydown="if (event.key === 'Enter' && event.target === this) this.click()" tabindex="0" style="cursor: pointer;">
+                <td style="font-weight: 600; min-width: 160px;">${esc(ev.title)}</td>
                 <td class="col-datetime-cell">
                     <div class="event-datetime-box">
-                        <div class="event-date-row">${dateFormatter.format(new Date(ev.event_date))}</div>
+                        <div class="event-date-row">${Utils.formatDate(ev.event_date)}</div>
                         <div class="event-time-row">
                             <i data-lucide="clock" class="time-icon"></i> 
                             <span>${formatTime(ev.start_time)} – ${formatTime(ev.end_time)}</span>
                         </div>
                     </div>
                 </td>
-                <td style="white-space: nowrap;">${ev.location_name || '--'}</td>
+                <td style="white-space: nowrap;">${esc(ev.location_name || '--')}</td>
                 <td style="white-space: nowrap;">
                     <div style="display: flex; align-items: center; gap: 6px; font-weight: 600; color: ${isFull ? '#10B981' : 'var(--text-main)'};">
                         <i data-lucide="users" style="width: 16px; height: 16px;"></i>
@@ -191,7 +195,7 @@ async function loadEvents() {
 
         if (window.lucide) lucide.createIcons();
     } catch (error) {
-        tbody.innerHTML = `<tr><td colspan="5" style="color: #EF4444; text-align: center;">Error loading matrix: ${error.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" style="color: #EF4444; text-align: center;">Could not load events: ${esc(error.message)}</td></tr>`;
     }
 }
 
@@ -204,7 +208,7 @@ async function openDetailsModal(eventId) {
     
     // Set Loading States
     document.getElementById('detail-title').innerText = "Fetching Event Data...";
-    document.getElementById('detail-volunteers-body').innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Fetching secure roster...</td></tr>`;
+    document.getElementById('detail-volunteers-body').innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Loading volunteers...</td></tr>`;
     const timelineContainer = document.getElementById('detail-timeline-container');
     if(timelineContainer) timelineContainer.innerHTML = `<div style="text-align: center; color: var(--text-muted);">Fetching audit logs...</div>`;
     
@@ -225,8 +229,8 @@ async function openDetailsModal(eventId) {
         if (window.lucide) lucide.createIcons();
 
     } catch (error) {
-        document.getElementById('detail-title').innerText = "Network Error";
-        document.getElementById('detail-volunteers-body').innerHTML = `<tr><td colspan="6" style="text-align: center; color: #EF4444;">Failed to load secure context: ${error.message}</td></tr>`;
+        document.getElementById('detail-title').innerText = "Event not loaded";
+        document.getElementById('detail-volunteers-body').innerHTML = `<tr><td colspan="6" style="text-align: center; color: #EF4444;">Could not load this event: ${esc(error.message)}</td></tr>`;
     }
 }
 
@@ -241,10 +245,7 @@ function renderCoreStats(evData) {
     }
 
     // Date & Time formatting (compact)
-    const evDate = new Date(evData.event_date);
-    const dateFormatted = isNaN(evDate.getTime()) 
-        ? (evData.event_date || '--') 
-        : evDate.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    const dateFormatted = Utils.formatDate(evData.event_date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
     const timeFormatted = `${formatTime(evData.start_time)} – ${formatTime(evData.end_time)}`;
     
     document.getElementById('detail-datetime').innerHTML = `
@@ -255,6 +256,11 @@ function renderCoreStats(evData) {
     `;
     const locEl = document.getElementById('detail-location');
     if (locEl) locEl.innerText = evData.location_name || 'No location set';
+    const mapsLink = document.getElementById('detail-maps-link');
+    if (mapsLink) {
+        mapsLink.href = Utils.safeUrl(evData.google_maps_link) || '#';
+        mapsLink.style.display = Utils.safeUrl(evData.google_maps_link) ? 'inline-flex' : 'none';
+    }
     document.getElementById('detail-desc').innerText = evData.description || 'No description provided.';
 
     // Capacity dynamically from the secure roster
@@ -265,7 +271,7 @@ function renderCoreStats(evData) {
     const hasLimit = evData.max_volunteers && Number(evData.max_volunteers) > 0;
     const maxVolunteers = hasLimit ? evData.max_volunteers : '∞';
     
-    document.getElementById('detail-capacity-text').innerText = `${registeredCount} / ${maxVolunteers} Reg.`;
+    document.getElementById('detail-capacity-text').innerText = `${registeredCount} / ${maxVolunteers} Reg.${waitlistCount ? ` (+${waitlistCount} waiting)` : ''}`;
     
     // Progress Bar Coloring
     const progressBar = document.getElementById('detail-capacity-bar');
@@ -281,12 +287,12 @@ function renderCoreStats(evData) {
     }
 
     // Contacts
-    document.getElementById('detail-creator').innerHTML = `Created by: <span style="color: var(--text-main); font-weight: 500;">${evData.creator_first || 'System'} ${evData.creator_last || ''}</span>`;
+    document.getElementById('detail-creator').innerHTML = `Created by: <span style="color: var(--text-main); font-weight: 500;">${esc(evData.creator_first || 'System')} ${esc(evData.creator_last)}</span>`;
     const pocDiv = document.getElementById('detail-poc');
     if (evData.contact_person_name && pocDiv) {
         pocDiv.innerHTML = `
-            <div style="font-weight: 600; color: var(--text-main); font-size: 13.5px;">${evData.contact_person_name}</div>
-            ${evData.contact_person_phone ? `<div style="font-size: 12px; color: var(--text-muted); margin-top: 3px; display: flex; align-items: center; gap: 4px;"><i data-lucide="phone" style="width: 12px; height: 12px;"></i> ${evData.contact_person_phone}</div>` : ''}
+            <div style="font-weight: 600; color: var(--text-main); font-size: 13.5px;">${esc(evData.contact_person_name)}</div>
+            ${evData.contact_person_phone ? `<div style="font-size: 12px; color: var(--text-muted); margin-top: 3px; display: flex; align-items: center; gap: 4px;"><i data-lucide="phone" style="width: 12px; height: 12px;"></i> ${esc(evData.contact_person_phone)}</div>` : ''}
         `;
         pocDiv.style.display = 'block';
     } else if (pocDiv) pocDiv.style.display = 'none';
@@ -299,8 +305,8 @@ function renderCoreStats(evData) {
     if (evData.registration_deadline && deadlineDiv && !isCompletedOrInactive) {
         const dObj = new Date(evData.registration_deadline);
         const formattedDeadline = !isNaN(dObj.getTime())
-            ? dObj.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-            : evData.registration_deadline;
+            ? dObj.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })
+            : esc(evData.registration_deadline);
         const isPastDeadline = !isNaN(dObj.getTime()) && dObj < new Date();
         const label = isPastDeadline ? 'Reg. closed on' : 'Reg. closes';
         deadlineDiv.innerHTML = `<i data-lucide="${isPastDeadline ? 'clock' : 'alert-circle'}" style="width: 12px; height: 12px;"></i> ${label} ${formattedDeadline}`;
@@ -346,7 +352,7 @@ function renderRoster(roster, dynamicStatus, eventId) {
 
         // Interactive Quick Status Override Dropdown
         const interactiveStatusHtml = `
-            <select onchange="updateVolunteerStatus('${vol.user_id}', this.value, '${eventId}')" 
+            <select aria-label="Attendance status of ${esc(vol.first_name)} ${esc(vol.last_name)}" onchange="updateVolunteerStatus(${jsArg(vol.user_id)}, this.value, ${jsArg(eventId)})" 
                     style="font-size: 12px; font-weight: 600; color: ${color}; padding: 4px; background: ${color}10; border: 1px solid ${color}40; border-radius: 4px; outline: none; cursor: pointer; width: 100%;">
                 <option value="registered" ${status === 'registered' ? 'selected' : ''}>Registered</option>
                 <option value="present" ${status === 'present' ? 'selected' : ''}>Present</option>
@@ -362,7 +368,7 @@ function renderRoster(roster, dynamicStatus, eventId) {
         <tr>
             <td>
                 <div class="roster-user">
-                    <span style="font-weight: 600; color: var(--text-main); font-size: 13.5px;">${vol.first_name || ''} ${vol.last_name || ''}</span>
+                    <span style="font-weight: 600; color: var(--text-main); font-size: 13.5px;">${esc(vol.first_name)} ${esc(vol.last_name)}</span>
                 </div>
             </td>
             <td style="white-space: nowrap; font-weight: 500; font-size: 13px; color: var(--text-main);">${inTime}</td>
@@ -370,7 +376,7 @@ function renderRoster(roster, dynamicStatus, eventId) {
             <td style="min-width: 110px;">${interactiveStatusHtml}</td>
             <td style="white-space: nowrap; font-size: 13px; font-weight: 500; color: var(--text-main);">${hoursDisplay}</td>
             <td style="text-align: right; white-space: nowrap;">
-                <button type="button" class="btn-secondary" style="padding: 4px 10px; font-size: 11.5px; display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; cursor: pointer;" onclick="openEditAttendanceModal('${vol.user_id}', '${eventId}')" title="Edit status, check-in, and check-out">
+                <button type="button" class="btn-secondary" style="padding: 4px 10px; font-size: 11.5px; display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; cursor: pointer;" onclick="openEditAttendanceModal(${jsArg(vol.user_id)}, ${jsArg(eventId)})" title="Edit status, check-in, and check-out">
                     <i data-lucide="edit-3" style="width: 12px; height: 12px;"></i> Edit
                 </button>
             </td>
@@ -389,10 +395,10 @@ function renderTimeline(timeline) {
             <div class="timeline-item">
                 <div class="timeline-dot"></div>
                 <div class="timeline-content">
-                    <strong>${log.action}</strong>
+                    <strong>${esc(log.action)}</strong>
                 </div>
                 <div class="timeline-meta">
-                    ${new Date(log.timestamp).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'})} &bull; By: ${log.first_name ? `${log.first_name} ${log.last_name}` : 'System Auto'}
+                    ${new Date(log.timestamp).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'})} &bull; By: ${esc(log.first_name ? `${log.first_name} ${log.last_name}` : 'System')}
                 </div>
             </div>
         `).join('');
@@ -408,16 +414,11 @@ function renderLifecycleButtons(eventId, evData, dynamicStatus) {
     if (lifecycleContainer) lifecycleContainer.innerHTML = ''; 
     if (delBtn) delBtn.style.display = 'none';
 
-    const safeTitle = evData.title.replace(/'/g, "\\'");
+    const lifecycleCall = (action) => `fireLifecycleApi(${jsArg(eventId)}, '${action}', ${jsArg(evData.title)})`;
     
     // Boundary Math
-    const safeStartTime = evData.start_time || '00:00:00';
-    const safeEndTime = evData.end_time || '23:59:59';
-    const dateObj = new Date(evData.event_date);
-    const evDateStr = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
-    
-    const eventStart = new Date(`${evDateStr}T${safeStartTime}`);
-    const eventEnd = new Date(`${evDateStr}T${safeEndTime}`);
+    const eventStart = Utils.eventMoment(evData, 'start_time');
+    const eventEnd = Utils.eventMoment(evData, 'end_time');
     const now = new Date();
     
     const checkinOpenTime = new Date(eventStart.getTime() - (30 * 60 * 1000));
@@ -427,10 +428,10 @@ function renderLifecycleButtons(eventId, evData, dynamicStatus) {
     if (evData.status === 'draft') {
         lifecycleContainer.innerHTML = `
             <div style="display: flex; gap: 8px; align-items: center;">
-                <button type="button" class="btn-secondary" style="padding: 6px 12px; border-radius: 6px; font-weight: 500; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" onclick="openEditEventModal('${eventId}')">
+                <button type="button" class="btn-secondary" style="padding: 6px 12px; border-radius: 6px; font-weight: 500; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" onclick="openEditEventModal(${jsArg(eventId)})">
                     <i data-lucide="edit-3" style="width: 14px; height: 14px;"></i> Edit
                 </button>
-                <button class="primary-btn" onclick="fireLifecycleApi('${eventId}', 'publish', '${safeTitle}')">Publish Event</button>
+                <button class="primary-btn" onclick="${lifecycleCall('publish')}">Publish Event</button>
             </div>
         `;
         if (delBtn) {
@@ -441,21 +442,21 @@ function renderLifecycleButtons(eventId, evData, dynamicStatus) {
         let buttonsHTML = `<div style="display: flex; gap: 8px; align-items: center;">`;
         
         buttonsHTML += `
-            <button type="button" class="btn-secondary" style="padding: 6px 12px; border-radius: 6px; font-weight: 500; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" onclick="openEditEventModal('${eventId}')">
+            <button type="button" class="btn-secondary" style="padding: 6px 12px; border-radius: 6px; font-weight: 500; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" onclick="openEditEventModal(${jsArg(eventId)})">
                 <i data-lucide="edit-3" style="width: 14px; height: 14px;"></i> Edit
             </button>
         `;
 
         // Complete Event manually
         if (now >= eventEnd) {
-            buttonsHTML += `<button class="primary-btn" style="background: #10B981; border:none;" onclick="fireLifecycleApi('${eventId}', 'complete', '${safeTitle}')">Mark Completed</button>`;
+            buttonsHTML += `<button class="primary-btn" style="background: #10B981; border:none;" onclick="${lifecycleCall('complete')}">Mark Completed</button>`;
         }
 
         // Cancel
         if (isMoreThan30MinsAway) {
             buttonsHTML += `
                 <button style="background: transparent; color: #EF4444; border: 1px solid rgba(239, 68, 68, 0.3); padding: 6px 12px; border-radius: 6px; font-weight: 500; font-size: 13px; cursor: pointer;" 
-                        onclick="confirmCancelEvent('${eventId}', '${safeTitle}')">
+                        onclick="confirmCancelEvent(${jsArg(eventId)}, ${jsArg(evData.title)})">
                     <i data-lucide="x-circle" style="width: 14px; height: 14px; display:inline;"></i> Cancel
                 </button>
             `;
@@ -469,7 +470,7 @@ function renderLifecycleButtons(eventId, evData, dynamicStatus) {
                     style="background: transparent; color: var(--text-main); border: 1px solid var(--border); padding: 5px 12px; border-radius: 6px; font-weight: 500; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" 
                     onmouseover="this.style.borderColor='var(--accent)'; this.style.color='var(--accent)';" 
                     onmouseout="this.style.borderColor='var(--border)'; this.style.color='var(--text-main)';"
-                    onclick="fireLifecycleApi('${eventId}', 'archive', '${safeTitle}')">
+                    onclick="${lifecycleCall('archive')}">
                 <i data-lucide="archive" style="width: 14px; height: 14px;"></i> Archive
             </button>`;
     } else if (['cancelled', 'archived'].includes(dynamicStatus)) {
@@ -498,13 +499,7 @@ window.fireLifecycleApi = async function(eventId, action, currentTitle) {
 // ZONE 4B: ATTENDANCE MANAGEMENT (PUT /api/admin/events/{id}/attendance)
 // ==========================================
 
-function toLocalDatetimeString(isoStr) {
-    if (!isoStr) return '';
-    const d = new Date(isoStr);
-    if (isNaN(d.getTime())) return '';
-    const pad = n => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
+const toLocalDatetimeString = Utils.toDateTimeInput;
 
 window.openEditAttendanceModal = function(volunteerId, eventId) {
     const vol = (currentActiveRoster || []).find(v => (v.user_id === volunteerId || v.volunteer_id === volunteerId || v.id === volunteerId));
@@ -535,7 +530,10 @@ window.openEditAttendanceModal = function(volunteerId, eventId) {
     const outInput = document.getElementById('att-checkout-time');
     if (outInput) outInput.value = toLocalDatetimeString(vol.check_out_time);
 
-    calculateAttendedHoursPreview();
+    const remarksInput = document.getElementById('att-remarks');
+    if (remarksInput) remarksInput.value = vol.admin_remarks || '';
+
+    window.calculateAttendedHoursPreview();
 
     const modal = document.getElementById('editAttendanceModal');
     if (modal) modal.classList.add('active');
@@ -551,7 +549,7 @@ window.setAttendanceCheckInNow = function() {
     const inInput = document.getElementById('att-checkin-time');
     if (inInput) {
         inInput.value = toLocalDatetimeString(new Date().toISOString());
-        calculateAttendedHoursPreview();
+        window.calculateAttendedHoursPreview();
     }
 };
 
@@ -559,7 +557,7 @@ window.clearAttendanceCheckIn = function() {
     const inInput = document.getElementById('att-checkin-time');
     if (inInput) {
         inInput.value = '';
-        calculateAttendedHoursPreview();
+        window.calculateAttendedHoursPreview();
     }
 };
 
@@ -567,7 +565,7 @@ window.setAttendanceCheckOutNow = function() {
     const outInput = document.getElementById('att-checkout-time');
     if (outInput) {
         outInput.value = toLocalDatetimeString(new Date().toISOString());
-        calculateAttendedHoursPreview();
+        window.calculateAttendedHoursPreview();
     }
 };
 
@@ -575,7 +573,7 @@ window.clearAttendanceCheckOut = function() {
     const outInput = document.getElementById('att-checkout-time');
     if (outInput) {
         outInput.value = '';
-        calculateAttendedHoursPreview();
+        window.calculateAttendedHoursPreview();
     }
 };
 
@@ -624,15 +622,18 @@ window.saveVolunteerAttendance = async function(e) {
     }
 
     try {
-        const payload = {
-            volunteer_id: volunteerId,
-            status: status,
-            check_in_time: inVal ? new Date(inVal).toISOString() : null,
-            check_out_time: outVal ? new Date(outVal).toISOString() : null
-        };
+        // Send only what changed, so the seconds of a scanned time are kept
+        const before = currentActiveRoster.find((v) => v.user_id === volunteerId) || {};
+        const payload = { volunteer_id: volunteerId };
+        if (status !== before.attendance_status) payload.status = status;
+        if (inVal !== toLocalDatetimeString(before.check_in_time)) payload.check_in_time = Utils.fromDateTimeInput(inVal);
+        if (outVal !== toLocalDatetimeString(before.check_out_time)) payload.check_out_time = Utils.fromDateTimeInput(outVal);
+        const remarks = document.getElementById('att-remarks')?.value.trim();
+        if (remarks !== undefined && remarks !== (before.admin_remarks || '')) payload.admin_remarks = remarks || null;
+        if (Object.keys(payload).length === 1) return window.closeAttendanceModal();
 
         await ApiClient.request(`/admin/events/${eventId}/attendance`, 'PUT', payload);
-        closeAttendanceModal();
+        window.closeAttendanceModal();
         await openDetailsModal(eventId);
     } catch (err) {
         alert(`Failed to save attendance: ${err.message}`);
@@ -647,16 +648,8 @@ window.saveVolunteerAttendance = async function(e) {
 // Quick 1-click status dropdown handler
 window.updateVolunteerStatus = async function(volunteerId, newStatus, eventId) {
     try {
+        // The API sets or clears the times that belong to the status
         const payload = { volunteer_id: volunteerId, status: newStatus };
-        
-        // Auto-inject check in time if manually marked present so math works
-        if (newStatus === 'present') {
-            payload.check_in_time = new Date().toISOString();
-        } else if (newStatus === 'absent' || newStatus === 'withdrawn') {
-            payload.check_in_time = null;
-            payload.check_out_time = null;
-        }
-
         await ApiClient.request(`/admin/events/${eventId}/attendance`, 'PUT', payload);
         openDetailsModal(eventId); 
     } catch (error) {
@@ -677,7 +670,7 @@ async function confirmCancelEvent(eventId, eventTitle) {
 }
 
 async function confirmDeleteEvent(eventId, eventTitle) {
-    if(!confirm(`DANGER: Are you sure you want to soft-delete "${eventTitle}"?\n\nThis removes it from public views but retains audit history.`)) return;
+    if(!confirm(`DANGER: Are you sure you want to delete "${eventTitle}"?\n\nIt disappears from all lists. The history is kept.`)) return;
     try {
         await ApiClient.request(`/admin/events/${eventId}`, 'DELETE');
         closeDetailsModal();
@@ -735,14 +728,10 @@ window.openEditEventModal = async function(eventId) {
 
         const form = document.getElementById('createEventForm');
         form.querySelector('#ev-title').value = ev.title || '';
-        form.querySelector('#ev-category').value = ev.category || 'Teaching & Mentorship';
+        form.querySelector('#ev-category').value = ev.category || 'Other';
         
         if (ev.event_date) {
-            const dateObj = new Date(ev.event_date);
-            const yyyy = dateObj.getFullYear();
-            const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
-            const dd = String(dateObj.getDate()).padStart(2, '0');
-            form.querySelector('#ev-date').value = `${yyyy}-${mm}-${dd}`;
+            form.querySelector('#ev-date').value = ev.event_date.slice(0, 10);
         }
         
         form.querySelector('#ev-start').value = ev.start_time ? ev.start_time.substring(0, 5) : '';
@@ -754,13 +743,7 @@ window.openEditEventModal = async function(eventId) {
         form.querySelector('#ev-min-vol').value = ev.min_volunteers || 1;
         form.querySelector('#ev-max-volunteers').value = ev.max_volunteers || '';
         
-        if (ev.registration_deadline) {
-            const dlObj = new Date(ev.registration_deadline);
-            dlObj.setMinutes(dlObj.getMinutes() - dlObj.getTimezoneOffset());
-            form.querySelector('#ev-deadline').value = dlObj.toISOString().slice(0, 16);
-        } else {
-            form.querySelector('#ev-deadline').value = '';
-        }
+        form.querySelector('#ev-deadline').value = Utils.toIndianInput(ev.registration_deadline);
 
         form.querySelector('#ev-contact-name').value = ev.contact_person_name || '';
         form.querySelector('#ev-contact-phone').value = ev.contact_person_phone || '';
@@ -793,7 +776,7 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
     const deadline = form.querySelector('#ev-deadline').value;
     
     if (startTime >= endTime) return alert("Error: End time must be after the start time.");
-    if (deadline && new Date(deadline) >= new Date(`${eventDate}T${startTime}`)) {
+    if (deadline && new Date(Utils.fromIndianInput(deadline)) >= Utils.eventMoment({ event_date: eventDate, start_time: startTime }, 'start_time')) {
         return alert("Error: Registration deadline must be before the event starts.");
     }
 
@@ -812,7 +795,7 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
         volunteers_needed: parseInt(form.querySelector('#ev-vol-needed').value, 10),
         min_volunteers: parseInt(form.querySelector('#ev-min-vol').value, 10) || 1,
         max_volunteers: form.querySelector('#ev-max-volunteers').value ? parseInt(form.querySelector('#ev-max-volunteers').value, 10) : null,
-        registration_deadline: deadline || null,
+        registration_deadline: Utils.fromIndianInput(deadline),
         contact_person_name: form.querySelector('#ev-contact-name').value.trim() || null,
         contact_person_phone: form.querySelector('#ev-contact-phone').value.trim() || null,
         description: form.querySelector('#ev-desc').value.trim() || null
@@ -826,15 +809,20 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
             closeModal();
             loadEvents();
             if (currentActiveEventId === editingId) {
-                openEventDetails(editingId);
+                openDetailsModal(editingId);
             }
         } else {
             // POST /api/admin/events
             const createResponse = await ApiClient.request('/admin/events', 'POST', payload);
-            if (isPublishing) await ApiClient.request(`/admin/events/${createResponse.data.event_id}/publish`, 'POST');
-            form.reset();
+            // The event exists now. Close the form first, so that a failed publish
+            // cannot lead to a second copy.
             closeModal();
-            loadEvents(); 
+            try {
+                if (isPublishing) await ApiClient.request(`/admin/events/${createResponse.data.event_id}/publish`, 'POST');
+            } catch (publishError) {
+                alert(`The event was saved as a draft, but could not be published: ${publishError.message}`);
+            }
+            loadEvents(1);
         }
     } catch (error) {
         alert(`Action Failed: ${error.message}`);
@@ -869,6 +857,7 @@ let qrRefreshTimeout = null;
 let qrCountdownInterval = null;
 let currentKioskType = 'checkin'; 
 let currentKioskEventId = null; 
+let kioskRequest = 0; // a late answer must not restart a closed or switched kiosk
 
 window.openQRModal = async function(eventId, eventTitle) {
     currentKioskEventId = eventId;
@@ -883,25 +872,19 @@ window.openQRModal = async function(eventId, eventTitle) {
         const response = await ApiClient.request(`/admin/events/${eventId}`, 'GET');
         const ev = response.data;
         
-        const safeStartTime = ev.start_time || '00:00:00';
-        const dateObj = new Date(ev.event_date);
-        const yyyy = dateObj.getFullYear();
-        const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
-        const dd = String(dateObj.getDate()).padStart(2, '0');
-        
-        // Construct standard ISO string assuming local time
-        const eventEnd = new Date(`${yyyy}-${mm}-${dd}T${ev.end_time}`);
+        if (currentKioskEventId !== eventId) return;
+        const eventEnd = Utils.eventMoment(ev, 'end_time');
         const now = new Date();
-        
-        // If the event has already started, default to Check-out tab
+
+        // Once the event is over only check-out is left
         if (now >= eventEnd) {
-            await switchKioskTab('checkout');
+            await window.switchKioskTab('checkout');
         } else {
-            await switchKioskTab('checkin');
+            await window.switchKioskTab('checkin');
         }
     } catch (error) {
         console.error("Failed to fetch event data for Kiosk:", error);
-        await switchKioskTab('checkin'); // fallback
+        if (currentKioskEventId === eventId) await window.switchKioskTab('checkin');
     }
 }
 
@@ -927,13 +910,15 @@ window.switchKioskTab = async function(type) {
 
 async function fetchAndRenderQR(eventId) {
     clearQRTimers(); 
+    const request = ++kioskRequest;
     const statusDiv = document.getElementById('qr-status-message');
     const qrWrapper = document.getElementById('qr-code-wrapper');
     const qrContainer = document.getElementById('qr-code-container');
 
     try {
         const response = await ApiClient.request(`/admin/events/${eventId}/qr-token?type=${currentKioskType}`, 'GET');
-        
+        if (request !== kioskRequest || currentKioskEventId !== eventId) return;
+
         statusDiv.style.display = 'none';
         qrWrapper.style.display = 'inline-block';
         qrContainer.innerHTML = "";
@@ -951,13 +936,16 @@ async function fetchAndRenderQR(eventId) {
         startQRTimers(eventId, response.data.refreshIntervalMs);
 
     } catch (error) {
+        if (request !== kioskRequest || currentKioskEventId !== eventId) return;
         qrWrapper.style.display = 'none';
         statusDiv.style.display = 'block';
         statusDiv.style.background = 'rgba(239, 68, 68, 0.1)';
         statusDiv.style.color = '#EF4444';
         statusDiv.innerText = error.message || `Failed to generate ${currentKioskType} token.`;
         document.getElementById('qr-timer-bar').style.width = '0%';
-        document.getElementById('qr-timer-text').innerText = 'Kiosk inactive';
+        document.getElementById('qr-timer-text').innerText = 'Trying again shortly...';
+        // A lost connection or an early start should not need a person to fix it
+        qrRefreshTimeout = setTimeout(() => fetchAndRenderQR(eventId), 10000);
     }
 }
 
@@ -993,7 +981,8 @@ window.closeQRModal = function() {
     document.getElementById('qr-code-container').innerHTML = "";
     document.getElementById('qr-status-message').style.display = 'none';
     currentKioskEventId = null;
+    kioskRequest++;
 }
 
 // Initial Boot
-document.addEventListener('DOMContentLoaded', loadEvents);
+document.addEventListener('DOMContentLoaded', () => ApiClient.getToken() && loadEvents(1));

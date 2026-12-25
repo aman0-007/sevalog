@@ -1,3 +1,5 @@
+const { esc } = Utils;
+
 // ==========================================
 // DASHBOARD.JS (Clean Custom API Integration)
 // ==========================================
@@ -8,20 +10,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     // ==========================================
     // 1. Initial Authentication Check
     // ==========================================
-    // Ensure the user is logged in before rendering sensitive data
-    const storedUserData = localStorage.getItem('samithi_user');
-    const token = typeof ApiClient !== 'undefined' ? ApiClient.getToken() : null;
+    if (!ApiClient.getToken()) return; // auth.js redirects
 
-    // If they aren't logged in at all, pretend the page doesn't exist
-    if (!storedUserData || !token) {
-        ApiClient.throwTo404(); 
-        return;
-    }
-
-    // Initialize Data Loaders
-    await loadDashboardStats();
-    await loadUpcomingEvents();
-    loadCommunityFeed(); // Mock data for now
+    loadDashboardStats();
+    loadUpcomingEvents();
+    loadCommunityFeed();
+    loadLeaderboard();
 
     // ==========================================
     // 2. Load Dashboard Stats (Hours & Activities)
@@ -34,7 +28,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const stats = response.data.impact; 
 
             const totalHours = parseFloat(stats.total_hours_logged || 0);
-            document.getElementById('stat-hours').innerText = totalHours;
+            document.getElementById('stat-hours').innerText = Math.round(totalHours * 100) / 100;
             document.getElementById('stat-count').innerText = stats.total_activities_attended || 0;
             document.getElementById('stat-rank').innerText = stats.current_rank;
 
@@ -60,67 +54,29 @@ document.addEventListener('DOMContentLoaded', async () => {
             const data = response.data || [];
             globalEventsData = data;
 
-            const now = new Date();
-            const upcomingEvents = data.filter(ev => {
-                if (ev.dynamic_status === 'cancelled' || ev.dynamic_status === 'completed') return false;
-                
-                // Real-time verification of event date and end time
-                const datePart = (ev.event_date || '').split('T')[0];
-                const safeEndTime = ev.end_time || '23:59:00';
-                const eventEnd = datePart ? new Date(`${datePart}T${safeEndTime}`) : null;
-                
-                if (eventEnd && !isNaN(eventEnd.getTime()) && eventEnd < now) {
-                    return false; // Event has already concluded
-                }
-                
-                return ev.dynamic_status === 'upcoming' || ev.dynamic_status === 'ongoing' || !ev.dynamic_status;
-            });
+            const upcomingEvents = data.filter((ev) => !VolunteerUI.hasEnded(ev));
 
             if (upcomingEvents.length === 0) {
                 container.innerHTML = '<p class="empty-msg">There are no upcoming events yet.</p>';
                 return;
             }
 
-            const eventCards = upcomingEvents.map(ev => {
-                const evDate = new Date(ev.event_date);
-                const month = evDate.toLocaleString('en-US', { month: 'short' }).toUpperCase();
-                const day = String(evDate.getDate()).padStart(2, '0');
-                const time = ev.start_time ? ev.start_time.substring(0,5) : 'TBA';
-
-                let actionHtml = '';
+            const eventCards = upcomingEvents.map((ev) => {
                 const userStatus = ev.user_registration_status;
+                let action;
                 if (['registered', 'present', 'waitlisted'].includes(userStatus)) {
-                    const statusText = userStatus.charAt(0).toUpperCase() + userStatus.slice(1);
-                    actionHtml = `<span class="registered-pill">${statusText}</span>`;
-                } else if (ev.registration_open === false) {
-                    actionHtml = `<span style="font-size: 13px; font-weight: 700; color: var(--text-muted);">Closed</span>`;
+                    action = `<span class="registered-pill">${esc(userStatus.charAt(0).toUpperCase() + userStatus.slice(1))}</span>`;
+                } else if (!ev.registration_open) {
+                    action = VolunteerUI.closedLabel('Closed');
                 } else {
-                    actionHtml = `<button class="btn-register" data-event-id="${ev.event_id}">Register</button>`;
+                    action = VolunteerUI.registerButton(ev);
                 }
-
-                return `
-                    <div class="event-ticket" onclick="openEventDetails('${ev.event_id}')">
-                        <div class="ticket-date">
-                            <span class="month">${month}</span>
-                            <span class="day">${day}</span>
-                        </div>
-                        <div class="ticket-details">
-                            <h4>${ev.title}</h4>
-                            <div class="t-row"><i data-lucide="clock"></i> ${time}</div>
-                            <div class="t-row"><i data-lucide="map-pin"></i> ${ev.location_name || 'Location TBD'}</div>
-                            <div class="ticket-actions" onclick="event.stopPropagation()">
-                                ${actionHtml}
-                                <span style="font-size: 13px; font-weight: 700; color: var(--accent-primary);">${ev.category || 'Seva Activity'}</span>
-                            </div>
-                        </div>
-                    </div>
-                `;
+                return VolunteerUI.eventCard(ev, `${action}
+                    <span style="font-size: 13px; font-weight: 700; color: var(--accent-primary);">${esc(ev.category || 'Seva Activity')}</span>`);
             });
 
             container.innerHTML = `<div class="ticket-grid">${eventCards.join('')}</div>`;
             if (typeof lucide !== 'undefined') lucide.createIcons();
-
-            registerEventButtons();
 
         } catch (err) {
             console.error('Error loading upcoming events:', err);
@@ -131,79 +87,37 @@ document.addEventListener('DOMContentLoaded', async () => {
     // ==========================================
     // 4. Handle Event Registration
     // ==========================================
-    function registerEventButtons() {
-        const buttons = document.querySelectorAll('.btn-register');
-        buttons.forEach(button => {
-            button.addEventListener('click', async (event) => {
-                event.stopPropagation();
-                const btn = event.currentTarget;
-                const eventId = btn.dataset.eventId;
-
-                btn.disabled = true;
-                btn.innerText = 'Registering...';
-
-                const success = await registerForEvent(eventId);
-                
-                if (success === true) {
-                    btn.closest('.ticket-actions').innerHTML = '<span class="registered-pill">Registered</span>';
-                } else if (success === 'ALREADY_REGISTERED') {
-                    showRegistrationToast('You are already registered for this event.', false);
-                    btn.closest('.ticket-actions').innerHTML = '<span class="registered-pill">Registered</span>';
-                } else {
-                    btn.disabled = false;
-                    btn.innerText = 'Register';
-                }
-            });
+    const eventsList = document.getElementById('upcoming-events-list');
+    if (eventsList) {
+        VolunteerUI.onCardOpen(eventsList, (id) => window.openEventDetails(id));
+        eventsList.addEventListener('click', async (e) => {
+            const btn = e.target.closest('.action-btn');
+            if (!btn) return;
+            const label = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = 'Registering...';
+            try {
+                // The answer says whether there was a place or the volunteer is on the waitlist
+                const response = await ApiClient.request(`/volunteer/events/${btn.dataset.eventId}/register`, 'POST');
+                VolunteerUI.showToast(response.message);
+                await loadUpcomingEvents();
+            } catch (err) {
+                VolunteerUI.showToast(err.message, false);
+                if (String(err.code).startsWith('ALREADY_')) return loadUpcomingEvents();
+                btn.disabled = false;
+                btn.innerText = label;
+            }
         });
     }
 
-    async function registerForEvent(eventId) {
-        try {
-            await ApiClient.request(`/volunteer/events/${eventId}/register`, 'POST');
-            showRegistrationToast('Successfully registered!', true);
-            return true;
-        } catch (err) {
-            if (err.message && err.message.toLowerCase().includes('already registered')) {
-                return 'ALREADY_REGISTERED';
-            }
-            showRegistrationToast(err.message || 'Registration failed. Try again.', false);
-            return false;
-        }
-    }
-
     // ==========================================
-    // 5. UI Helpers (Toast & Progress Ring)
+    // 5. Progress Ring
     // ==========================================
-    function showRegistrationToast(message, success = true) {
-        let toast = document.querySelector('.notification-toast');
-        if (!toast) {
-            toast = document.createElement('div');
-            toast.className = 'notification-toast';
-            toast.innerHTML = `
-                <div class="toast-icon"> 
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M20 6L9 17l-5-5"></path>
-                    </svg>
-                </div>
-                <div class="toast-message"></div>
-            `;
-            document.body.appendChild(toast);
-        }
-
-        toast.querySelector('.toast-message').innerText = message;
-        toast.classList.add('show');
-
-        window.clearTimeout(toast.dismissTimeout);
-        toast.dismissTimeout = window.setTimeout(() => {
-            toast.classList.remove('show');
-        }, 3200);
-    }
-
     function updateMilestoneRing(currentHours, nextMilestone, isMaxRank) {
         let hoursLeft = nextMilestone - currentHours;
         if (hoursLeft < 0) hoursLeft = 0; 
         
-        document.getElementById('hours-left').innerText = isMaxRank ? 'MAX' : hoursLeft;
+        document.getElementById('hours-left').innerText = isMaxRank ? 'MAX' : Math.round(hoursLeft * 100) / 100;
 
         const circle = document.getElementById('milestone-ring');
         if (!circle) return;
@@ -232,17 +146,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('detail-category').innerText = ev.category || 'Seva Activity';
 
         const badge = document.getElementById('detail-status-badge');
-        if (ev.user_registration_status === 'registered' || ev.user_registration_status === 'present') {
-            badge.style.display = 'inline-flex';
-            badge.innerHTML = ev.user_registration_status === 'present'
-                ? '<i data-lucide="award" style="width: 14px;"></i> Verified Attendance'
-                : '<i data-lucide="check-circle" style="width: 14px;"></i> Registered';
-        } else {
-            badge.style.display = 'none';
-        }
+        const badges = {
+            present: '<i data-lucide="award" style="width: 14px;"></i> Verified Attendance',
+            registered: '<i data-lucide="check-circle" style="width: 14px;"></i> Registered',
+            waitlisted: '<i data-lucide="clock" style="width: 14px;"></i> Waitlisted',
+        };
+        badge.innerHTML = badges[ev.user_registration_status] || '';
+        badge.style.display = badge.innerHTML ? 'inline-flex' : 'none';
 
-        const evDate = new Date(ev.event_date).toLocaleDateString();
-        const time = ev.start_time ? `${ev.start_time.substring(0,5)} - ${ev.end_time.substring(0,5)}` : 'TBA';
+        const evDate = Utils.formatDate(ev.event_date);
+        const time = VolunteerUI.timeRange(ev);
         document.getElementById('detail-datetime').innerText = `${evDate}\n${time}`;
 
         const contactName = ev.contact_person_name || 'Not provided';
@@ -259,19 +172,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             addrElement.style.display = 'none';
         }
 
-        const mapLink = document.getElementById('detail-map-link');
-        const mapEmbed = document.getElementById('detail-map-embed');
-        const mapIframe = document.getElementById('detail-map-iframe');
-
-        if (ev.google_maps_link) {
-            mapLink.href = ev.google_maps_link;
-            mapLink.style.display = 'inline-flex';
-            mapIframe.src = ev.google_maps_link;
-            mapEmbed.style.display = 'block';
-        } else {
-            mapLink.style.display = 'none';
-            mapEmbed.style.display = 'none';
-        }
+        VolunteerUI.showMap(ev);
 
         document.getElementById('detail-desc').innerText = ev.description || 'No description provided.';
         document.getElementById('eventDetailsModal').classList.add('active');
@@ -281,6 +182,24 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.closeDetailsModal = function() {
         document.getElementById('eventDetailsModal').classList.remove('active');
     };
+
+    async function loadLeaderboard() {
+        const container = document.getElementById('global-mini-leaderboard');
+        if (!container) return;
+        try {
+            const { data } = await ApiClient.request('/volunteer/leaderboard?type=global', 'GET');
+            container.innerHTML = data.length === 0
+                ? '<p class="empty-msg">Rankings appear once service hours are recorded.</p>'
+                : data.slice(0, 5).map((row, i) => `
+                    <div class="feed-item" style="display: flex; justify-content: space-between; gap: 12px; padding: 12px 24px;">
+                        <span><strong>#${i + 1}</strong> ${esc(VolunteerUI.personName(row))}${row.is_me ? ' (you)' : ''}</span>
+                        <strong>${esc(Number(row.total_hours) || 0)} hrs</strong>
+                    </div>`).join('');
+        } catch (err) {
+            console.error('Error loading leaderboard:', err);
+            container.innerHTML = '<p class="empty-msg">Unable to load the leaderboard right now.</p>';
+        }
+    }
 
     async function loadCommunityFeed() {
         const feedContainer = document.getElementById('community-feed');
@@ -303,8 +222,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <div class="feed-item">
                         <div class="feed-dot" ${index === 0 ? 'style="animation: livePulse 2s infinite; background: #10B981; box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1);"' : ''}></div>
                         <div class="feed-content">
-                            <strong>${act.first_name} ${act.last_name_initial}.</strong> ${act.action}
-                            ${act.event_title ? `<br><span style="color: var(--accent-primary); font-size: 13px;">${act.event_title}</span>` : ''}
+                            <strong>${esc(VolunteerUI.personName(act))}</strong> ${esc(act.action)}
+                            ${act.event_title ? `<br><span style="color: var(--accent-primary); font-size: 13px;">${esc(act.event_title)}</span>` : ''}
                             <div class="feed-time">${date}</div>
                         </div>
                     </div>

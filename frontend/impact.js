@@ -2,59 +2,14 @@
 // IMPACT.JS (Real Dynamic Data from /api/public/impact-stats)
 // ==========================================
 
+const { esc: escapeHTML } = Utils;
+
 document.addEventListener('DOMContentLoaded', () => {
     let rawImpactData = null;
     let activeRankFilter = 'all';
 
-    // Fallback data structure in case the network or server is offline
-    const fallbackData = {
-        overview: {
-            total_seva_hours_logged: 47,
-            event_hours_logged: 46,
-            task_hours_logged: 1,
-            total_registered_volunteers: 73,
-            active_volunteers_count: 19,
-            volunteer_engagement_rate_percent: 26,
-            total_activities_completed: 5,
-            total_certificates_issued: 26
-        },
-        events: {
-            total_events_conducted: 4,
-            total_events_scheduled: 5,
-            active_published_events: 0,
-            total_volunteer_attendances: 25,
-            total_event_registrations: 25
-        },
-        tasks: {
-            total_tasks_completed: 1,
-            total_tasks_assigned: 1,
-            task_completion_rate_percent: 100
-        },
-        certificates_and_recognition: {
-            total_certificates_awarded: 26,
-            master_certificates_60hr_milestone: 0,
-            event_certificates: 25,
-            task_certificates: 1,
-            total_badges_earned_by_volunteers: 20
-        },
-        impact_by_category: [
-            {
-                category: "Community Welfare & Other",
-                events_count: 4,
-                hours_logged: 46,
-                volunteer_participations: 25
-            }
-        ],
-        volunteer_rank_distribution: [
-            { rank_name: "Neev Initiate", min_hours: 0, color_hex: "#94A3B8", icon_name: "user", volunteer_count: 73 },
-            { rank_name: "Spark of Change", min_hours: 15, color_hex: "#FBBF24", icon_name: "zap", volunteer_count: 0 },
-            { rank_name: "Guiding Light", min_hours: 30, color_hex: "#34D399", icon_name: "compass", volunteer_count: 0 },
-            { rank_name: "Values Catalyst", min_hours: 45, color_hex: "#F43F5E", icon_name: "flame", volunteer_count: 0 },
-            { rank_name: "Neev Ambassador", min_hours: 60, color_hex: "#8B5CF6", icon_name: "award", volunteer_count: 0 },
-            { rank_name: "Neev Luminary", min_hours: 80, color_hex: "#F59E0B", icon_name: "crown", volunteer_count: 0 },
-            { rank_name: "Neev Visionary", min_hours: 100, color_hex: "#06B6D4", icon_name: "diamond", volunteer_count: 0 }
-        ]
-    };
+    // Colours come from the database and end up in a style attribute
+    const safeColor = (value) => (/^#[0-9a-f]{3,8}$/i.test(value || '') ? value : '#3B82F6');
 
     // 1. Fetch live metrics from /api/public/impact-stats
     async function loadImpactStats(isRefresh = false) {
@@ -66,29 +21,25 @@ document.addEventListener('DOMContentLoaded', () => {
             if (refreshText) refreshText.innerText = 'Syncing...';
         }
 
+        let syncedText = 'Live Synced';
         try {
-            const response = await ApiClient.request('/public/impact-stats', 'GET');
-            if (response && response.success && response.data) {
-                rawImpactData = response.data;
-            } else if (response && response.overview) {
-                rawImpactData = response;
-            } else {
-                rawImpactData = fallbackData;
-            }
+            rawImpactData = (await ApiClient.request('/public/impact-stats', 'GET')).data;
         } catch (err) {
-            console.warn("Could not reach /public/impact-stats, using verified benchmark data:", err.message);
-            rawImpactData = fallbackData;
+            console.error('Impact statistics not loaded:', err.message);
+            syncedText = 'Not available';
         } finally {
             if (isRefresh) {
-                setTimeout(() => {
-                    if (refreshIcon) refreshIcon.classList.remove('spin');
-                    if (refreshText) refreshText.innerText = 'Live Synced';
-                    setTimeout(() => {
-                        if (refreshText) refreshText.innerText = 'Live Sync';
-                    }, 2000);
-                }, 400);
+                refreshIcon?.classList.remove('spin');
+                if (refreshText) {
+                    refreshText.innerText = syncedText;
+                    setTimeout(() => { refreshText.innerText = 'Live Sync'; }, 2000);
+                }
             }
         }
+
+        // Without an answer keep the last numbers, or say that there are none.
+        // Never show invented ones.
+        if (!rawImpactData) return renderUnavailable();
 
         renderOverview(rawImpactData);
         renderOperationsMatrix(rawImpactData);
@@ -97,16 +48,14 @@ document.addEventListener('DOMContentLoaded', () => {
         renderCategoryCards(rawImpactData.impact_by_category || []);
     }
 
-    // Helper: Escape HTML
-    function escapeHTML(str) {
-        if (!str) return '';
-        return String(str).replace(/[&<>'"]/g, tag => ({
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            "'": '&#39;',
-            '"': '&quot;'
-        }[tag] || tag));
+    function renderUnavailable() {
+        const message = '<p style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-muted);">Statistics are not available right now. Please try again later.</p>';
+        for (const id of ['ranks-grid', 'category-cards-grid']) {
+            const grid = document.getElementById(id);
+            if (grid) grid.innerHTML = message;
+        }
+        const note = document.getElementById('subtext-hours');
+        if (note) note.innerText = 'Not available right now';
     }
 
     // Fluid numeric roll-up
@@ -154,7 +103,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Subtext notes
         const subHours = document.getElementById('subtext-hours');
         if (subHours) {
-            subHours.innerText = `${ov.event_hours_logged || 0} hrs Events • ${ov.task_hours_logged || 0} hr Tasks`;
+            subHours.innerText = `${ov.event_hours_logged || 0} hrs Events • ${ov.task_hours_logged || 0} hrs Tasks`;
         }
 
         const subVols = document.getElementById('subtext-volunteers');
@@ -184,7 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Trust Audit Banner Stats
         const bHours = document.getElementById('banner-stat-hours');
-        if (bHours) bHours.innerText = `${ov.total_seva_hours_logged || 0}+`;
+        if (bHours) bHours.innerText = `${ov.total_seva_hours_logged || 0}`;
         const bCerts = document.getElementById('banner-stat-certs');
         if (bCerts) bCerts.innerText = `${ov.total_certificates_issued || 0}`;
         const bVols = document.getElementById('banner-stat-vols');
@@ -211,7 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const valAtt = document.getElementById('val-attendance-rate');
         const barAtt = document.getElementById('bar-attendance');
         if (valAtt) valAtt.innerText = `${attRate}%`;
-        if (barAtt) barAtt.style.width = `${Math.max(5, attRate)}%`;
+        if (barAtt) barAtt.style.width = `${attRate}%`;
 
         // Event Delivery Rate (conducted vs scheduled)
         const scheduled = ev.total_events_scheduled || 1;
@@ -221,14 +170,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const valEv = document.getElementById('val-event-rate');
         const barEv = document.getElementById('bar-event-delivery');
         if (valEv) valEv.innerText = `${evRate}% (${conducted}/${scheduled})`;
-        if (barEv) barEv.style.width = `${Math.max(5, evRate)}%`;
+        if (barEv) barEv.style.width = `${evRate}%`;
 
         // Task Completion Rate
-        const taskRate = tasks.task_completion_rate_percent !== undefined ? tasks.task_completion_rate_percent : 100;
+        const taskRate = tasks.task_completion_rate_percent || 0;
         const valTask = document.getElementById('val-task-rate');
         const barTask = document.getElementById('bar-task-rate');
         if (valTask) valTask.innerText = `${taskRate}% (${tasks.total_tasks_completed || 0}/${tasks.total_tasks_assigned || 0})`;
-        if (barTask) barTask.style.width = `${Math.max(5, taskRate)}%`;
+        if (barTask) barTask.style.width = `${taskRate}%`;
 
         // Credential Breakdown
         const totalCerts = creds.total_certificates_awarded || ov.total_certificates_issued || 1;
@@ -236,20 +185,22 @@ document.addEventListener('DOMContentLoaded', () => {
         const tCerts = creds.task_certificates || 0;
         const mCerts = creds.master_certificates_60hr_milestone || 0;
 
+        const badgeTotal = document.getElementById('badge-total-creds');
+        if (badgeTotal) badgeTotal.innerText = `${creds.total_certificates_awarded || 0} Issued`;
         const valEvCerts = document.getElementById('val-cert-events');
         const barEvCerts = document.getElementById('bar-cert-events');
         if (valEvCerts) valEvCerts.innerText = `${evCerts} issued`;
-        if (barEvCerts) barEvCerts.style.width = `${Math.max(8, Math.round((evCerts / totalCerts) * 100))}%`;
+        if (barEvCerts) barEvCerts.style.width = `${Math.round((evCerts / totalCerts) * 100)}%`;
 
         const valTCerts = document.getElementById('val-cert-tasks');
         const barTCerts = document.getElementById('bar-cert-tasks');
         if (valTCerts) valTCerts.innerText = `${tCerts} issued`;
-        if (barTCerts) barTCerts.style.width = `${Math.max(8, Math.round((tCerts / totalCerts) * 100))}%`;
+        if (barTCerts) barTCerts.style.width = `${Math.round((tCerts / totalCerts) * 100)}%`;
 
         const valMCerts = document.getElementById('val-cert-master');
         const barMCerts = document.getElementById('bar-cert-master');
         if (valMCerts) valMCerts.innerText = `${mCerts} unlocked (60h milestone)`;
-        if (barMCerts) barMCerts.style.width = mCerts > 0 ? `${Math.min(100, Math.round((mCerts / totalCerts) * 100))}%` : '4%';
+        if (barMCerts) barMCerts.style.width = mCerts > 0 ? `${Math.min(100, Math.round((mCerts / totalCerts) * 100))}%` : '0%';
     }
 
     // 4. Render Milestone Progression Ladder from API Ranks
@@ -258,7 +209,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!rail || !ranks || ranks.length === 0) return;
 
         rail.innerHTML = ranks.map((rank, idx) => {
-            const hex = rank.color_hex || '#3B82F6';
+            const hex = safeColor(rank.color_hex);
             const hours = rank.min_hours || 0;
             const isLast = idx === ranks.length - 1;
             const hoursDisplay = isLast ? `${hours}h+` : `${hours}h`;
@@ -296,7 +247,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         grid.innerHTML = filtered.map((rank) => {
-            const hex = rank.color_hex || '#3B82F6';
+            const hex = safeColor(rank.color_hex);
             const count = rank.volunteer_count || 0;
             const hours = rank.min_hours || 0;
             const icon = rank.icon_name || 'award';

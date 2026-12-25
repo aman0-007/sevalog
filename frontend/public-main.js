@@ -376,7 +376,7 @@ function getVolunteerSettingsModalHtml() {
                         <div class="form-group">
                             <label for="modal-curr-pwd">Current Password <span class="req-star">*</span></label>
                             <div class="password-input-wrap">
-                                <input type="password" id="modal-curr-pwd" required placeholder="Enter current password">
+                                <input type="password" id="modal-curr-pwd" autocomplete="current-password" required placeholder="Enter current password">
                                 <button type="button" class="pwd-toggle-btn" onclick="togglePasswordVisibility('modal-curr-pwd')" title="Toggle visibility" aria-label="Toggle password visibility">
                                     <i data-lucide="eye"></i>
                                 </button>
@@ -387,7 +387,7 @@ function getVolunteerSettingsModalHtml() {
                             <div class="form-group">
                                 <label for="modal-new-pwd">New Password <span class="req-star">*</span></label>
                                 <div class="password-input-wrap">
-                                    <input type="password" id="modal-new-pwd" required minlength="6" placeholder="Min 6 characters">
+                                    <input type="password" id="modal-new-pwd" autocomplete="new-password" required minlength="8" maxlength="72" placeholder="Min 8 characters">
                                     <button type="button" class="pwd-toggle-btn" onclick="togglePasswordVisibility('modal-new-pwd')" title="Toggle visibility" aria-label="Toggle password visibility">
                                         <i data-lucide="eye"></i>
                                     </button>
@@ -396,7 +396,7 @@ function getVolunteerSettingsModalHtml() {
                             <div class="form-group">
                                 <label for="modal-confirm-pwd">Confirm New Password <span class="req-star">*</span></label>
                                 <div class="password-input-wrap">
-                                    <input type="password" id="modal-confirm-pwd" required minlength="6" placeholder="Retype new password">
+                                    <input type="password" id="modal-confirm-pwd" autocomplete="new-password" required minlength="8" maxlength="72" placeholder="Retype new password">
                                     <button type="button" class="pwd-toggle-btn" onclick="togglePasswordVisibility('modal-confirm-pwd')" title="Toggle visibility" aria-label="Toggle password visibility">
                                         <i data-lucide="eye"></i>
                                     </button>
@@ -518,6 +518,10 @@ function switchSettingsTab(tabId) {
 }
 
 async function loadVolunteerSettingsData() {
+    // Saving before the profile has arrived would overwrite it with empty fields
+    const saveButton = document.getElementById('modal-save-profile-btn');
+    if (saveButton) saveButton.disabled = true;
+
     // 1. Instant pre-fill from cached session data
     try {
         const stored = localStorage.getItem('samithi_user');
@@ -541,14 +545,11 @@ async function loadVolunteerSettingsData() {
     if (typeof ApiClient === 'undefined') return;
     try {
         const response = await ApiClient.request('/volunteer/profile', 'GET');
-        const data = response && response.data ? response.data : null;
-        if (!data) return;
+        const { data } = response;
 
         const setVal = (id, val) => {
             const el = document.getElementById(id);
-            if (el && val !== undefined && val !== null) {
-                el.value = val;
-            }
+            if (el) el.value = val ?? '';
         };
 
         setVal('modal-first-name', data.first_name || data.firstName);
@@ -562,14 +563,7 @@ async function loadVolunteerSettingsData() {
         setVal('modal-state', data.state);
         setVal('modal-pincode', data.pincode);
 
-        if (data.date_of_birth) {
-            try {
-                const dob = new Date(data.date_of_birth).toISOString().split('T')[0];
-                setVal('modal-dob', dob);
-            } catch (_) {
-                setVal('modal-dob', data.date_of_birth);
-            }
-        }
+        setVal('modal-dob', (data.date_of_birth || '').slice(0, 10));
 
         setVal('modal-education', data.education_level);
         setVal('modal-college', data.college_name);
@@ -594,9 +588,14 @@ async function loadVolunteerSettingsData() {
         setVal('modal-emergency-relation', data.emergency_contact_relation);
         setVal('modal-emergency-phone', data.emergency_contact_number);
         setVal('modal-medical', data.medical_conditions);
+        if (saveButton) saveButton.disabled = false;
 
     } catch (err) {
-        console.warn("[Settings Modal] Fetch profile notice:", err);
+        const note = document.getElementById('modal-profile-msg');
+        if (note) {
+            note.className = 'settings-status-msg error';
+            note.textContent = `Your profile could not be loaded: ${err.message}`;
+        }
     }
 }
 
@@ -664,7 +663,7 @@ async function handleModalProfileSubmit(e) {
             session.firstName = firstName;
             session.lastName = lastName;
             localStorage.setItem('samithi_user', JSON.stringify(session));
-        } catch (_) {}
+        } catch { /* the page shows the new name after the next load */ }
 
         // Refresh UI
         syncVolunteerProfile();
@@ -697,7 +696,7 @@ async function handleModalProfileSubmit(e) {
         }
         if (msg) {
             msg.className = 'settings-status-msg error';
-            msg.innerHTML = `<i data-lucide="alert-circle"></i> ${err.message || 'Failed to update profile'}`;
+            msg.innerHTML = `<i data-lucide="alert-circle"></i> ${Utils.esc(err.message || 'Failed to update profile')}`;
             if (window.lucide) lucide.createIcons();
         }
     }
@@ -712,10 +711,10 @@ async function handleModalPasswordSubmit(e) {
     const newPassword = document.getElementById('modal-new-pwd')?.value || '';
     const confirmPassword = document.getElementById('modal-confirm-pwd')?.value || '';
 
-    if (newPassword !== confirmPassword) {
+    if (newPassword !== confirmPassword || newPassword.length < 8 || newPassword.length > 72) {
         if (msg) {
             msg.className = 'settings-status-msg error';
-            msg.innerHTML = `<i data-lucide="alert-circle"></i> Passwords do not match.`;
+            msg.innerHTML = `<i data-lucide="alert-circle"></i> ${newPassword !== confirmPassword ? 'Passwords do not match.' : 'The password must have 8 to 72 characters.'}`;
             if (window.lucide) lucide.createIcons();
         }
         return;
@@ -728,7 +727,8 @@ async function handleModalPasswordSubmit(e) {
     }
 
     try {
-        await ApiClient.request('/auth/change-password', 'PUT', { currentPassword, newPassword });
+        const { data } = await ApiClient.request('/auth/change-password', 'PUT', { currentPassword, newPassword });
+        ApiClient.setToken(data.token); // the old token no longer works
 
         document.getElementById('modal-password-form')?.reset();
 
@@ -760,7 +760,7 @@ async function handleModalPasswordSubmit(e) {
         }
         if (msg) {
             msg.className = 'settings-status-msg error';
-            msg.innerHTML = `<i data-lucide="alert-circle"></i> ${err.message || 'Could not update password'}`;
+            msg.innerHTML = `<i data-lucide="alert-circle"></i> ${Utils.esc(err.message || 'Could not update password')}`;
             if (window.lucide) lucide.createIcons();
         }
     }
@@ -850,7 +850,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }, 250);
         }
-    } catch (_) {}
+    } catch { /* without the parameter there is nothing to open */ }
     
     // 1. Initialize Icons
     if (window.lucide) lucide.createIcons();
@@ -982,7 +982,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // If it's a valid horizontal swipe, calculate the exact pixel position
             const isOpen = sidebar.classList.contains('open');
-            let translateX = 0;
+            let translateX;
 
             if (isOpen) {
                 // Starts at 0px (fully visible). Dragging left (negative deltaX) pushes it off-screen.
@@ -999,7 +999,7 @@ document.addEventListener('DOMContentLoaded', () => {
             sidebar.style.transform = `translateX(${translateX}px)`;
         }, { passive: true });
 
-        document.addEventListener('touchend', (e) => {
+        document.addEventListener('touchend', () => {
             if (!isDragging) return;
             isDragging = false;
 

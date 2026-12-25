@@ -156,7 +156,7 @@ function checkCollision(trash) {
 // 4. TRANSITION TO FORM
 function unlockPortal() {
     gameTitle.innerText = "Access Granted";
-    gameTitle.style.color = "var(--accent, #2563EB)";
+    gameTitle.style.color = "var(--accent-primary, #2563EB)";
     gameContainer.style.transform = "scale(0.9) translateY(-20px)";
     gameContainer.style.opacity = "0";
 
@@ -167,8 +167,12 @@ function unlockPortal() {
         // Ensure Lucide icons inside the form render properly
         lucide.createIcons();
         document.getElementById('email').focus();
+        document.body.style.touchAction = '';
+        document.body.style.overflow = 'auto';
     }, 500);
 }
+
+document.getElementById('skip-game-btn').addEventListener('click', unlockPortal);
 
 // Start the game loop
 document.addEventListener('DOMContentLoaded', () => {

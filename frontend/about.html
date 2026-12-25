@@ -3,16 +3,17 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Our Mission | SevaLog</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@1.96.0/dist/umd/lucide.min.js" integrity="sha384-pCpzBAhbUvzob+JhWwO2IDuVvjbxosYZPe/7lSsOKZkaFA1ZrCfu4oSgZrj69AXt" crossorigin="anonymous"></script>
 
     <link rel="stylesheet" href="public-layout.css">
     <link rel="stylesheet" href="about.css">
 
+    <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
     <!-- PWA Manifest -->
     <link rel="manifest" href="../manifest.json">
 
@@ -20,7 +21,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="SevaLog">
-    <link rel="apple-touch-icon" href="/assets/icons/icon-192x192.png">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
 
     <!-- Theme Color for Browser Chrome -->
     <meta name="theme-color" content="#3B82F6">
@@ -35,7 +36,7 @@
                 SevaLog
             </a>
 
-            <button id="mobile-menu-btn" class="mobile-menu-btn">
+            <button id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Open menu">
                 <i data-lucide="menu"></i>
             </button>
 
@@ -195,13 +196,7 @@
                     <i data-lucide="heart" style="color: var(--accent-primary);"></i>
                     SevaLog
                 </a>
-                <p>Building a better tomorrow through organized, impactful community service. Join thousands of
-                    volunteers making a difference today.</p>
-                <div style="display: flex; gap: 16px; margin-top: 24px;">
-                    <a href="#" aria-label="Twitter" style="color: #94A3B8; transition: 0.2s; display: inline-flex; align-items: center;" onmouseover="this.style.color='white'" onmouseout="this.style.color='#94A3B8'"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"/></svg></a>
-                    <a href="#" aria-label="Instagram" style="color: #94A3B8; transition: 0.2s; display: inline-flex; align-items: center;" onmouseover="this.style.color='white'" onmouseout="this.style.color='#94A3B8'"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg></a>
-                    <a href="#" aria-label="LinkedIn" style="color: #94A3B8; transition: 0.2s; display: inline-flex; align-items: center;" onmouseover="this.style.color='white'" onmouseout="this.style.color='#94A3B8'"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg></a>
-                </div>
+                <p>Building a better tomorrow through organized, impactful community service. Join our volunteers and make a difference today.</p>
             </div>
 
             <div class="footer-links">
@@ -220,9 +215,7 @@
             </div>
 
             <div class="footer-links">
-                <h4>Legal</h4>
-                <a href="#">Privacy Policy</a>
-                <a href="#">Terms of Service</a>
+                <h4>Administration</h4>
                 <a href="admin/login.html"
                     style="margin-top: 24px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: rgba(255,255,255,0.05); border-radius: 8px; font-size: 12px;">
                     <i data-lucide="lock" style="width: 12px;"></i> Admin Portal
@@ -241,7 +234,6 @@
     <script src="public-main.js"></script>
     <script src="about.js"></script>
     <script src="../js/pwa.js"></script>
-    <script src="../js/protect.js"></script>
 </body>
 
 </html>

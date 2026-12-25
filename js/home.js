@@ -1,6 +1,8 @@
-//Handles data specific to the index.html page
+// The next event and the live numbers on the start page.
 
 document.addEventListener('DOMContentLoaded', async () => {
+    loadStats();
+
     const cardEl = document.getElementById('hero-visual-card');
     const headerEl = document.getElementById('hero-event-header');
     const iconEl = document.getElementById('hero-event-icon');
@@ -44,12 +46,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         titleEl.innerText = eventData.title;
         
         // Format Date safely
-        const evDate = new Date(eventData.event_date);
-        const dateStr = evDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        const dateStr = Utils.formatDate(eventData.event_date, { month: 'short', day: 'numeric' });
         const timeStr = eventData.start_time ? eventData.start_time.substring(0, 5) : '';
         
         dateEl.innerText = `${dateStr}${timeStr ? ', ' + timeStr : ''} • ${eventData.location_name || 'Community Center'}`;
-        if (countEl) countEl.innerText = `${eventData.volunteers_needed || 0} Total Needed`;
+        if (countEl) countEl.innerText = eventData.registration_status_message || 'See details';
         if (statsEl) statsEl.style.display = 'flex';
         if (btnEl) btnEl.style.display = 'flex';
         if (window.lucide) lucide.createIcons();
@@ -59,3 +60,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderEmptyState("No Upcoming Events");
     }
 });
+
+// The section stays hidden when there are no numbers to show.
+async function loadStats() {
+    const section = document.querySelector('.metrics');
+    if (!section) return;
+    try {
+        const { data: { overview } } = await ApiClient.request('/public/impact-stats');
+        const values = {
+            'home-hours': overview.total_seva_hours_logged,
+            'home-volunteers': overview.total_registered_volunteers,
+            'home-events': overview.total_activities_completed,
+        };
+        for (const [id, value] of Object.entries(values)) {
+            document.getElementById(id).innerText = Math.round(Number(value) || 0).toLocaleString('en-IN');
+        }
+        section.hidden = false;
+    } catch (err) {
+        console.error('Statistics not loaded:', err.message);
+    }
+}

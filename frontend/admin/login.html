@@ -2,15 +2,16 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Verification | SevaLog</title>
     
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@1.96.0/dist/umd/lucide.min.js" integrity="sha384-pCpzBAhbUvzob+JhWwO2IDuVvjbxosYZPe/7lSsOKZkaFA1ZrCfu4oSgZrj69AXt" crossorigin="anonymous"></script>
     
     <link rel="stylesheet" href="layout.css">
     <link rel="stylesheet" href="login.css">
 
+    <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
     <!-- PWA Manifest -->
     <link rel="manifest" href="../../manifest.json">
 
@@ -18,7 +19,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="SevaLog">
-    <link rel="apple-touch-icon" href="/assets/icons/icon-192x192.png">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
 
     <!-- Theme Color for Browser Chrome -->
     <meta name="theme-color" content="#3B82F6">
@@ -106,7 +107,8 @@
             <div id="bin" class="bin" title="Drag me to the title!">🗑️</div>
         </div>
         
-        <p style="font-size: 11px; color: var(--text-muted); opacity: 0.5;">Manual Verification Required (Error 402)</p>
+        <p style="font-size: 11px; color: var(--text-muted); ">Tip: drag the bin up to the title.</p>
+        <button type="button" id="skip-game-btn" class="text-link" style="background: none; border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; margin-top: 8px;">Skip and sign in</button>
     </div>
 
     <div class="login-card" id="loginCard">
@@ -153,19 +155,20 @@
             </form>
 
             <div class="login-footer">
-                <p>Not an authorized user? <a href="#" onclick="location.reload()">Exit Portal</a></p>
+                <p>Not an authorized user? <a href="/index.html">Exit Portal</a></p>
             </div>
 
         </div>
     </div>
 
+    <script src="../../js/config.js"></script>
+    <script src="../../js/utils.js"></script>
     <script src="../../js/api.js"></script>
     <script src="../../js/auth.js"></script>
     <script src="main.js"></script>
     <script src="login.js"></script>
 
     <script src="../../js/pwa.js"></script>
-    <script src="../../js/protect.js"></script>
 
 </body>
 </html>

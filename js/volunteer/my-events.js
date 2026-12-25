@@ -1,3 +1,5 @@
+const { esc } = Utils;
+
 // ==========================================
 // MY-EVENTS.JS (Optimized Build with Scanner - API FIXED)
 // ==========================================
@@ -21,11 +23,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     // 2. Initialize Auth Check
-    const token = typeof ApiClient !== 'undefined' ? ApiClient.getToken() : null;
-    if (!token) {
-        window.location.href = '../login.html'; 
-        return;
-    }
+    if (!ApiClient.getToken()) return; // auth.js redirects
 
     loadAllEvents();
 
@@ -45,30 +43,18 @@ document.addEventListener('DOMContentLoaded', async () => {
             const upcoming = [];
             const past = [];
             const myRegistrations = [];
-            const now = new Date();
-
             globalEventsData.forEach(ev => {
-                // Ensure time string fallback to avoid crashes if start/end time is missing
-                const safeEndTime = ev.end_time || '23:59:00';
-                const eventDate = new Date(`${ev.event_date.split('T')[0]}T${safeEndTime}`);
-                
-                // FIX 2: Changed ev.event_status to ev.dynamic_status to match the SQL query
-                const isCompleted = ev.dynamic_status === 'completed' || eventDate < now;
-                const isCancelled = ev.dynamic_status === 'cancelled';
-                const isActiveReg = ['registered', 'waitlisted', 'present', 'absent'].includes(ev.user_registration_status);
-                
-                if (isCancelled || isCompleted) {
-                    past.push(ev); // Locks past events exclusively to the history tab
+                const status = ev.user_registration_status;
+                if (VolunteerUI.hasEnded(ev)) {
+                    past.push(ev);
                 } else {
                     upcoming.push(ev);
-                    if (isActiveReg) {
-                        myRegistrations.push(ev); // Only active future/ongoing events go here
-                    }
+                    if (['registered', 'waitlisted', 'present', 'absent'].includes(status)) myRegistrations.push(ev);
                 }
             });
 
-            past.sort((a, b) => new Date(b.event_date) - new Date(a.event_date)); 
-            myRegistrations.sort((a, b) => new Date(a.event_date) - new Date(b.event_date)); 
+            past.sort((a, b) => Utils.eventMoment(b, 'start_time') - Utils.eventMoment(a, 'start_time')); 
+            myRegistrations.sort((a, b) => Utils.eventMoment(a, 'start_time') - Utils.eventMoment(b, 'start_time')); 
 
             renderEvents(upcoming, upcomingGrid);
             renderEvents(myRegistrations, myRegsGrid);
@@ -78,123 +64,50 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         } catch (err) {
             console.error('Error loading events:', err);
-            myRegsGrid.innerHTML = '<p class="empty-msg">Unable to load schedule.</p>';
+            for (const grid of [upcomingGrid, myRegsGrid, pastGrid]) grid.innerHTML = '<p class="empty-msg">Unable to load events. Please try again.</p>';
         }
     }
 
-    // 4. Render Function
-    // 4. Render Function
-    function renderEvents(events, container) {
-        if (events.length === 0) {
-            container.innerHTML = `<p class="empty-msg">No events found in this category.</p>`;
-            return;
-        }
+    // 4. Render
+    const CHECK_IN_OPENS_MINUTES = 30;
+    const button = (ev, action, icon, label, color) => `
+        <button class="btn-checkin action-btn" data-action="${action}" data-event-id="${esc(ev.event_id)}" style="background: ${color}; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
+            <i data-lucide="${icon}"></i> ${label}
+        </button>`;
+    const withdrawButton = (ev, label) => `<button class="btn-cancel action-btn" data-action="withdraw" data-event-id="${esc(ev.event_id)}">${label}</button>`;
 
-        const now = new Date();
+    // What the volunteer can do with an event now, or its result.
+    function actionFor(ev) {
+        const ended = VolunteerUI.hasEnded(ev);
+        const minutesToStart = (Utils.eventMoment(ev, 'start_time') - new Date()) / 60000;
+        if (ev.dynamic_status === 'cancelled') return VolunteerUI.closedLabel('Event cancelled', '#EF4444');
 
-        container.innerHTML = events.map(ev => {
-            const evDate = new Date(ev.event_date);
-            const month = evDate.toLocaleString('en-US', { month: 'short' }).toUpperCase();
-            const day = String(evDate.getDate()).padStart(2, '0');
-            const time = ev.start_time ? ev.start_time.substring(0,5) : 'TBA';
-            
-            // Build proper start and end Date objects for math
-            const safeStartTime = ev.start_time || '00:00:00';
-            const safeEndTime = ev.end_time || '23:59:00';
-            const eventStart = new Date(`${ev.event_date.split('T')[0]}T${safeStartTime}`);
-            const eventEnd = new Date(`${ev.event_date.split('T')[0]}T${safeEndTime}`);
-            
-            const isCompleted = ev.dynamic_status === 'completed' || eventEnd < now;
-
-            // Calculate minutes until the event starts
-            const minsToStart = (eventStart - now) / (1000 * 60);
-            
-            // LOGIC: Check-in is available 30 mins before start (and during). 
-            // Withdraw is ONLY available strictly more than 30 mins before start.
-            const canCheckIn = !isCompleted && minsToStart <= 30;
-            const canWithdraw = !isCompleted && minsToStart > 30;
-
-            let actionHtml = '';
-            const status = ev.user_registration_status;
-            const hasCheckedOut = ev.check_out_time !== null && ev.check_out_time !== undefined;
-
-            if (status === 'present' && hasCheckedOut) {
-                // State 4: Both done.
-                actionHtml = `<span class="verified-badge" style="display: flex; justify-content: center; align-items: center; gap: 4px; color: #10B981; font-weight: 600; padding: 6px 12px; background: rgba(16, 185, 129, 0.1); border-radius: 20px; width: 100%;">
-                                <i data-lucide="check-circle" style="width: 16px;"></i> Attendance Completed
-                            </span>`;
-            } else if (status === 'present' && !hasCheckedOut) {
-                // State 3: Checked In, waiting to Check Out
-                actionHtml = `
-                    <div style="display: flex; justify-content: space-between; width: 100%;">
-                        <button class="btn-checkin action-btn" disabled style="opacity: 0.5; cursor: not-allowed; background: #10B981; color: white; border: none; padding: 6px 12px; border-radius: 6px;">
-                            <i data-lucide="check"></i> Checked In
-                        </button>
-                        <button class="btn-checkout action-btn" data-action="scan-checkout" data-event-id="${ev.event_id}" style="background: #3B82F6; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
-                            <i data-lucide="qr-code"></i> Check-Out
-                        </button>
-                    </div>
-                `;
-            } else if (status === 'absent') {
-                actionHtml = `<span style="font-size: 13px; font-weight: 700; color: #EF4444;">Marked Absent</span>`;
-            } else if (status === 'registered') {
-                // State 1 & 2: Registered (Waiting for 30 min window OR ready to Check-In)
-                if (canCheckIn) {
-                    actionHtml = `
-                        <div style="display: flex; justify-content: space-between; width: 100%;">
-                            <button class="btn-checkin action-btn" data-action="scan-checkin" data-event-id="${ev.event_id}" style="background: #10B981; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
-                                <i data-lucide="qr-code"></i> Check-In
-                            </button>
-                            <button class="btn-checkout action-btn" disabled style="opacity: 0.5; cursor: not-allowed; background: #94A3B8; color: white; border: none; padding: 6px 12px; border-radius: 6px;">
-                                Check-Out
-                            </button>
-                        </div>
-                    `;
-                } else if (canWithdraw) {
-                    actionHtml = `
-                        <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-                            <button class="btn-cancel action-btn" data-action="withdraw" data-event-id="${ev.event_id}">Withdraw</button>
-                            <span class="registered-pill">Registered</span>
-                        </div>
-                    `;
-                }
-            } else if (status === 'waitlisted') {
-                actionHtml = `
-                    <button class="btn-cancel action-btn" data-action="withdraw" data-event-id="${ev.event_id}">Leave Waitlist</button>
-                    <span class="registered-pill" style="color: #F59E0B; background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.2);">Waitlisted</span>
-                `;
-            } else {
-                if (isCompleted) {
-                    actionHtml = `<span style="font-size: 13px; font-weight: 700; color: var(--text-muted);">Event Completed</span>`;
-                } else if (ev.registration_open === false || ev.dynamic_status === 'cancelled') {
-                    actionHtml = `<span style="font-size: 13px; font-weight: 700; color: var(--text-muted);">Closed</span>`;
-                } else if (ev.max_volunteers && ev.current_registrations >= ev.max_volunteers) {
-                    actionHtml = `<button class="btn-register action-btn" data-action="register" data-event-id="${ev.event_id}" style="background: #F59E0B; border-color: #F59E0B; color: #FFFFFF;">Join Waitlist</button>`;
-                } else {
-                    actionHtml = `<button class="btn-register action-btn" data-action="register" data-event-id="${ev.event_id}">Register Now</button>`;
-                }
+        switch (ev.user_registration_status) {
+        case 'present':
+            if (ev.check_out_time || ev.dynamic_status === 'completed') {
+                return `<span class="verified-badge" style="display: flex; justify-content: center; align-items: center; gap: 4px; color: #047857; font-weight: 600; padding: 6px 12px; background: rgba(16, 185, 129, 0.1); border-radius: 20px; width: 100%;">
+                    <i data-lucide="check-circle" style="width: 16px;"></i> Attendance Completed</span>`;
             }
+            return `<span class="registered-pill">Checked In</span>${button(ev, 'scan-checkout', 'qr-code', 'Check-Out', '#2563EB')}`;
+        case 'absent':
+            return VolunteerUI.closedLabel('Marked Absent', '#EF4444');
+        case 'registered':
+            if (ended) return VolunteerUI.closedLabel('Registered, attendance not recorded');
+            return `${ev.can_withdraw ? withdrawButton(ev, 'Withdraw') : ''}
+                ${minutesToStart <= CHECK_IN_OPENS_MINUTES ? button(ev, 'scan-checkin', 'qr-code', 'Check-In', '#047857') : '<span class="registered-pill">Registered</span>'}`;
+        case 'waitlisted':
+            return `${ev.can_withdraw && !ended ? withdrawButton(ev, 'Leave Waitlist') : ''}
+                <span class="registered-pill" style="color: #B45309; background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.2);">Waitlisted</span>`;
+        default:
+            if (ended) return VolunteerUI.closedLabel('Event ended');
+            return ev.registration_open ? VolunteerUI.registerButton(ev) : VolunteerUI.closedLabel('Registration closed');
+        }
+    }
 
-            const dateBg = isCompleted ? 'background: #F1F5F9; color: #94A3B8;' : '';
-            const monthColor = isCompleted ? 'color: #64748B;' : '';
-
-            return `
-                <div class="event-ticket" data-card-id="${ev.event_id}" style="${isCompleted ? 'opacity: 0.8;' : ''}">
-                    <div class="ticket-date" style="${dateBg}">
-                        <span class="month" style="${monthColor}">${month}</span>
-                        <span class="day">${day}</span>
-                    </div>
-                    <div class="ticket-details">
-                        <h4>${ev.title}</h4>
-                        <div class="t-row"><i data-lucide="clock"></i> ${time}</div>
-                        <div class="t-row"><i data-lucide="map-pin"></i> ${ev.location_name || 'Location TBD'}</div>
-                        <div class="ticket-actions">
-                            ${actionHtml}
-                        </div>
-                    </div>
-                </div>
-            `;
-        }).join('');
+    function renderEvents(events, container) {
+        container.innerHTML = events.length
+            ? events.map((ev) => VolunteerUI.eventCard(ev, actionFor(ev))).join('')
+            : '<p class="empty-msg">No events found in this category.</p>';
     }
 
     // 5. Centralized Event Delegation
@@ -218,6 +131,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             
             if (action === 'withdraw' && !confirm("Are you sure you want to withdraw from this event?")) return;
 
+            const label = actionBtn.innerText;
             actionBtn.disabled = true;
             actionBtn.innerText = 'Processing...';
 
@@ -228,39 +142,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             } catch (err) {
                 showToast(err.message, false);
                 actionBtn.disabled = false;
-                actionBtn.innerText = action === 'register' ? 'Register Now' : (action === 'withdraw' ? 'Withdraw' : 'Action');
+                actionBtn.innerText = label;
             }
-            return;
-        }
-
-        const ticketCard = e.target.closest('.event-ticket');
-        if (ticketCard) {
-            openEventDetails(ticketCard.dataset.cardId);
         }
     });
+    VolunteerUI.onCardOpen(document.querySelector('.events-container'), openEventDetails);
 
-    // 6. Toast System
-    function showToast(message, success = true) {
-        let toast = document.querySelector('.notification-toast');
-        if (!toast) {
-            toast = document.createElement('div');
-            toast.className = 'notification-toast';
-            toast.innerHTML = `<div class="toast-icon"></div><div class="toast-message"></div>`;
-            document.body.appendChild(toast);
-        }
-
-        const iconContainer = toast.querySelector('.toast-icon');
-        iconContainer.style.background = success ? '#10B981' : '#EF4444'; 
-        iconContainer.innerHTML = success 
-            ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"></path></svg>`
-            : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
-
-        toast.querySelector('.toast-message').innerText = message;
-        toast.classList.add('show');
-
-        clearTimeout(toast.dismissTimeout);
-        toast.dismissTimeout = setTimeout(() => toast.classList.remove('show'), 3200);
-    }
+    const { showToast } = VolunteerUI;
 
     /// 7. Details Modal logic
     function openEventDetails(eventId) {
@@ -280,8 +168,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         
         // Date & Capacity
-        const evDate = new Date(ev.event_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-        const time = ev.start_time ? `${ev.start_time.substring(0,5)} - ${ev.end_time ? ev.end_time.substring(0,5) : ''}` : 'TBA';
+        const evDate = Utils.formatDate(ev.event_date);
+        const time = VolunteerUI.timeRange(ev);
         document.getElementById('detail-datetime').innerText = `${evDate}\n${time}`;
         document.getElementById('detail-capacity').innerText = ev.max_volunteers ? `${ev.current_registrations} / ${ev.max_volunteers}` : `${ev.current_registrations} (No Limit)`;
         
@@ -291,7 +179,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             : 'Not Provided';
             
         document.getElementById('detail-deadline').innerText = ev.registration_deadline 
-            ? new Date(ev.registration_deadline).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) 
+            ? new Date(ev.registration_deadline).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) 
             : 'No Deadline';
 
         // Missing Data Fields: Attendance Stats (Check-in / out / hours)
@@ -322,23 +210,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('detail-address').innerText = ev.location_address || '--';
         document.getElementById('detail-desc').innerText = ev.description || 'No specific instructions provided for this event.';
         
-        const mapEmbed = document.getElementById('detail-map-embed');
-        const mapIframe = document.getElementById('detail-map-iframe');
-
-        if (ev.location_address || ev.location_name || ev.google_maps_link) {
-            mapEmbed.style.display = 'block';
-            
-            if (ev.google_maps_link && ev.google_maps_link.includes('embed')) {
-                // If the admin pasted a proper embed link, use it directly
-                mapIframe.src = ev.google_maps_link;
-            } else {
-                // Otherwise, reliably generate an embed iframe using the text address
-                const mapQuery = encodeURIComponent(`${ev.location_name || ''} ${ev.location_address || ''}`);
-                mapIframe.src = `https://maps.google.com/maps?q=${mapQuery}&output=embed`;
-            }
-        } else {
-            mapEmbed.style.display = 'none';
-        }
+        VolunteerUI.showMap(ev);
 
         document.getElementById('eventDetailsModal').classList.add('active');
         if (window.lucide) lucide.createIcons();
@@ -383,7 +255,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             try { 
                 if (html5QrCode.isScanning) await html5QrCode.stop(); 
                 html5QrCode.clear(); 
-            } catch(e) {}
+            } catch { /* the camera was already off */ }
         }
         
         const readerDiv = document.getElementById('reader');
@@ -395,6 +267,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             readerDiv.style.overflow = 'hidden';
         }
         
+        if (typeof Html5Qrcode === 'undefined') {
+            placeholder.innerText = 'The scanner could not be loaded. Check your connection and reload the page.';
+            isStartingCamera = false;
+            return;
+        }
         html5QrCode = new Html5Qrcode("reader");
         
         const screenWidth = window.innerWidth;
@@ -443,7 +320,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                     try {
                         if (html5QrCode && html5QrCode.isScanning) await html5QrCode.pause();
-                    } catch (e) {}
+                    } catch { /* keep going, the scan is locked anyway */ }
 
                     const endpoint = currentScanType === 'check-in' 
                         ? '/volunteer/events/check-in' 
@@ -456,7 +333,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         
                         showToast(response.message || (currentScanType === 'check-in' ? "Attendance verified successfully!" : "Check-out successful!"), true);
                         
-                        await closeScannerModal();
+                        await window.closeScannerModal();
                         loadAllEvents(); 
 
                     } catch (err) {
@@ -464,14 +341,16 @@ document.addEventListener('DOMContentLoaded', async () => {
                         
                         try {
                             if (html5QrCode) await html5QrCode.resume();
-                        } catch (e) {}
+                        } catch { /* closed in the meantime */ }
                         
                         setTimeout(() => { isProcessingScan = false; }, 2000);
                     }
                 },
-                (errorMessage) => {}
+                () => {}
             );
             placeholder.style.display = 'none';
+            // Closed while the camera was starting: do not leave it running
+            if (!document.getElementById('qrScannerModal').classList.contains('active')) await window.closeScannerModal();
         } catch (err) {
             console.error("Camera startup failed:", err);
             let errorMsg = "Camera access unavailable.";
@@ -494,7 +373,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     await html5QrCode.stop();
                 }
                 html5QrCode.clear();
-            } catch (err) {}
+            } catch { /* the camera was already off */ }
             html5QrCode = null;
         }
         

@@ -1057,3 +1057,8 @@ body { background-color: var(--bg-color); color: var(--text-main); transition: b
         font-size: 13.5px;
     }
 }
+
+/* Previous / next buttons below long lists */
+.pager { display: flex; justify-content: center; align-items: center; gap: 16px; padding: 16px; font-size: 13px; color: var(--text-muted); }
+.pager-btn { background: var(--surface, #fff); color: var(--text-main); border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+.pager-btn:disabled { opacity: 0.5; cursor: not-allowed; }

@@ -127,7 +127,7 @@
 
 /* Search Bar for Directory */
 .directory-search-wrapper { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.directory-search-bar { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 16px; flex: 1; max-width: 480px; box-shadow: var(--shadow-soft); transition: border-color 0.2s, box-shadow 0.2s; }
+.directory-search-bar { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 16px; flex: 1 1 260px; max-width: 480px; box-shadow: var(--shadow-soft); transition: border-color 0.2s, box-shadow 0.2s; }
 .directory-search-bar:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); }
 .directory-search-bar input { border: none; outline: none; background: transparent; width: 100%; color: var(--text-main); font-size: 14px; }
 .directory-search-bar input::placeholder { color: var(--text-muted); }

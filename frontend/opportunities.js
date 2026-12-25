@@ -3,6 +3,9 @@
 // Uses /api/public/events and /api/public/events/{id}
 // ==========================================
 
+const { esc: escapeHTML } = Utils;
+const REGISTER_URL = 'login.html?redirect=volunteer/my-events.html';
+
 document.addEventListener('DOMContentLoaded', () => {
     const upcomingGrid = document.getElementById('upcoming-grid');
     const pastGrid = document.getElementById('past-grid');
@@ -28,47 +31,51 @@ document.addEventListener('DOMContentLoaded', () => {
         if (modal) modal.style.display = 'none';
     }
 
-    // Fetch and render Seva Hub Events
-    async function loadHubData() {
+    // Load one list with a "Show more" button. render(events, append) draws the cards.
+    const PAGE_SIZE = 12;
+    async function loadList(period, grid, render, offset = 0) {
+        if (!grid) return;
         try {
-            const response = await ApiClient.request('/public/events', 'GET');
-            const events = (response && response.data) ? response.data : [];
-
-            const now = new Date();
-            const todayStr = now.toISOString().split('T')[0];
-
-            // Separate upcoming and past events
-            const upcomingEvents = [];
-            const pastEvents = [];
-
-            events.forEach(ev => {
-                const evDate = ev.event_date ? ev.event_date.split('T')[0] : '';
-                if (ev.status === 'completed' || (evDate && evDate < todayStr)) {
-                    pastEvents.push(ev);
-                } else {
-                    upcomingEvents.push(ev);
-                }
-            });
-
-            renderUpcoming(upcomingEvents);
-            renderPast(pastEvents);
-
+            const { data, pagination } = await ApiClient.request(`/public/events?period=${period}&limit=${PAGE_SIZE}&offset=${offset}`);
+            render(data, offset > 0);
+            const shown = offset + data.length;
+            if (data.length > 0 && shown < pagination.totalRecords) {
+                const more = document.createElement('button');
+                more.type = 'button';
+                more.className = 'btn btn-outline';
+                more.style.alignSelf = 'center';
+                more.textContent = 'Show more';
+                more.addEventListener('click', () => {
+                    more.remove();
+                    loadList(period, grid, render, shown);
+                });
+                grid.appendChild(more);
+            }
         } catch (err) {
-            console.error("Error loading public events:", err);
-            if (upcomingGrid) {
-                upcomingGrid.innerHTML = `<div class="empty-state">Unable to load events at this moment. Please try again later.</div>`;
-            }
-            if (pastGrid) {
-                pastGrid.innerHTML = `<div class="empty-state" style="text-align: left;">Event history unavailable.</div>`;
-            }
+            console.error(`Error loading ${period} events:`, err);
+            const message = `<div class="empty-state">${period === 'past' ? 'Event history is not available right now.' : 'Unable to load events at this moment. Please try again later.'}</div>`;
+            if (offset > 0) grid.insertAdjacentHTML('beforeend', message);
+            else grid.innerHTML = message;
         }
     }
 
-    // Render Upcoming Events Grid
-    function renderUpcoming(events) {
-        if (!upcomingGrid) return;
+    const registerLink = (ev, style) => (ev.registration_open
+        ? `<a href="${REGISTER_URL}" class="btn btn-primary" style="${style}">${ev.is_full ? 'Join Waitlist' : 'Register'}</a>`
+        : '');
 
-        if (!events || events.length === 0) {
+    // Cards open the details; links in them keep working
+    if (upcomingGrid) {
+        const open = (e) => {
+            const card = e.target.closest('.event-card');
+            if (card && !e.target.closest('a')) openPublicEventDetails(card.dataset.eventId);
+        };
+        upcomingGrid.addEventListener('click', open);
+        upcomingGrid.addEventListener('keydown', (e) => e.key === 'Enter' && e.target.matches('.event-card') && open(e));
+    }
+
+    // Render Upcoming Events Grid
+    function renderUpcoming(events, append) {
+        if (events.length === 0 && !append) {
             upcomingGrid.innerHTML = `
                 <div class="empty-state" style="grid-column: 1 / -1; text-align: center; padding: 48px 24px; background: white; border-radius: 16px; border: 1px solid var(--border-light);">
                     <div style="width: 56px; height: 56px; background: var(--bg-surface); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; color: var(--accent-primary);">
@@ -82,17 +89,17 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        upcomingGrid.innerHTML = events.map((ev, i) => {
-            const evId = ev.id || ev.event_id;
-            const dateObj = new Date(ev.event_date);
-            const monthStr = isNaN(dateObj.getTime()) ? 'Upcoming' : dateObj.toLocaleString('default', { month: 'short' });
-            const dayStr = isNaN(dateObj.getTime()) ? '--' : dateObj.getDate();
+        if (!append) upcomingGrid.innerHTML = '';
+        upcomingGrid.insertAdjacentHTML('beforeend', events.map((ev, i) => {
+            const evId = escapeHTML(ev.event_id);
+            const monthStr = Utils.formatDate(ev.event_date, { month: 'short' });
+            const dayStr = Utils.formatDate(ev.event_date, { day: 'numeric' });
             const timeStr = ev.start_time ? ev.start_time.substring(0, 5) : 'TBD';
             const locationStr = ev.location_name || ev.location_address || 'Community Center';
-            const volunteersNeeded = ev.volunteers_needed || 'Open';
+            const places = ev.max_volunteers ? `${ev.current_registered} / ${ev.max_volunteers} places taken` : `${ev.current_registered || 0} registered`;
 
             return `
-                <div class="event-card reveal active" data-event-id="${evId}" style="transition-delay: ${i * 0.05}s">
+                <div class="event-card reveal active" tabindex="0" data-event-id="${evId}" style="transition-delay: ${i * 0.05}s">
                     <div class="event-card-header">
                         <span class="category-badge">${escapeHTML(ev.category || 'General')}</span>
                         <div class="date-box">
@@ -107,54 +114,35 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                     <div class="event-card-footer">
                         <div class="capacity-info">
-                            <span>Volunteers Needed</span>
-                            <span style="font-weight: 700; color: var(--accent-primary);">${volunteersNeeded}</span>
+                            <span>${escapeHTML(places)}</span>
+                            <span style="font-weight: 700; color: var(--accent-primary);">${escapeHTML(ev.registration_status_message)}</span>
                         </div>
                         <div style="display: flex; gap: 8px; margin-top: 12px;">
                             <button type="button" class="btn btn-outline btn-view-details" data-event-id="${evId}" style="flex: 1; justify-content: center; font-size: 13px; padding: 10px;">
                                 View Details
                             </button>
-                            <a href="login.html?redirect=volunteer/my-events.html" class="btn btn-primary" style="flex: 1; justify-content: center; font-size: 13px; padding: 10px;">
-                                Register
-                            </a>
+                            ${registerLink(ev, 'flex: 1; justify-content: center; font-size: 13px; padding: 10px;')}
                         </div>
                     </div>
                 </div>
             `;
-        }).join('');
+        }).join(''));
 
         if (window.lucide) lucide.createIcons();
 
-        // Attach Click Listener to cards and View Details buttons
-        document.querySelectorAll('.btn-view-details').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const eventId = btn.getAttribute('data-event-id');
-                if (eventId) openPublicEventDetails(eventId);
-            });
-        });
-
-        document.querySelectorAll('.event-card').forEach(card => {
-            card.addEventListener('click', () => {
-                const eventId = card.getAttribute('data-event-id');
-                if (eventId) openPublicEventDetails(eventId);
-            });
-        });
     }
 
     // Render Past Events (Horizontal Scroll / Grid)
-    function renderPast(events) {
-        if (!pastGrid) return;
-
-        if (!events || events.length === 0) {
+    function renderPast(events, append) {
+        if (events.length === 0 && !append) {
             pastGrid.innerHTML = `<div class="empty-state" style="text-align: left; color: var(--text-muted); font-size: 14px;">Recent past activities and community milestones will appear here.</div>`;
             return;
         }
 
-        pastGrid.innerHTML = events.map((ev, i) => {
-            const dateObj = new Date(ev.event_date);
-            const dateFormatted = isNaN(dateObj.getTime()) ? 'Completed' : dateObj.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-            const locationStr = ev.location_name || ev.location_address || 'Mumbai';
+        if (!append) pastGrid.innerHTML = '';
+        pastGrid.insertAdjacentHTML('beforeend', events.map((ev, i) => {
+            const dateFormatted = Utils.formatDate(ev.event_date);
+            const locationStr = ev.location_name || ev.location_address || '';
 
             return `
                 <div class="past-card reveal active" style="transition-delay: ${i * 0.05}s">
@@ -164,11 +152,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     <h4>${escapeHTML(ev.title)}</h4>
                     <p style="font-size: 13px; color: var(--text-muted); margin: 6px 0 14px;">${escapeHTML(locationStr)}</p>
                     <div class="past-stats">
-                        <div><i data-lucide="check-circle" style="color: #10B981;"></i> Completed</div>
+                        <div><i data-lucide="check-circle" style="color: #10B981;"></i> ${ev.status === 'completed' ? 'Completed' : 'Ended'}</div>
                     </div>
                 </div>
             `;
-        }).join('');
+        }).join(''));
 
         if (window.lucide) lucide.createIcons();
     }
@@ -191,60 +179,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             const res = await ApiClient.request(`/public/events/${eventId}`, 'GET');
-            const ev = res.data || res;
-
-            if (!ev || !ev.title) {
-                if (bodyEl) bodyEl.innerHTML = `<div style="color: #EF4444; padding: 20px; text-align: center;">Event details could not be retrieved.</div>`;
-                return;
-            }
+            const ev = res.data;
 
             if (categoryEl) categoryEl.innerText = ev.category || 'Community Service';
             if (titleEl) titleEl.innerText = ev.title;
 
-            const dateObj = new Date(ev.event_date);
-            const dateStr = isNaN(dateObj.getTime()) ? '' : dateObj.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+            const dateStr = Utils.formatDate(ev.event_date, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }, '');
             const startTimeStr = ev.start_time ? ev.start_time.substring(0, 5) : '';
             const endTimeStr = ev.end_time ? ev.end_time.substring(0, 5) : '';
 
             if (datetimeEl) {
                 datetimeEl.innerHTML = `
                     <i data-lucide="calendar" style="width: 15px; height: 15px;"></i> ${dateStr}
-                    ${startTimeStr ? `&nbsp;•&nbsp;<i data-lucide="clock" style="width: 15px; height: 15px;"></i> ${startTimeStr} - ${endTimeStr}` : ''}
-                `;
-            }
-
-            let perksHtml = '';
-            if (ev.perks && Array.isArray(ev.perks) && ev.perks.length > 0) {
-                perksHtml = `
-                    <div style="margin-top: 16px;">
-                        <h4 style="font-size: 13px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">Volunteer Perks</h4>
-                        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-                            ${ev.perks.map(p => `<span style="background: rgba(16,185,129,0.1); color: #059669; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;">✓ ${escapeHTML(p)}</span>`).join('')}
-                        </div>
-                    </div>
-                `;
-            }
-
-            let skillsHtml = '';
-            if (ev.required_skills && Array.isArray(ev.required_skills) && ev.required_skills.length > 0) {
-                skillsHtml = `
-                    <div style="margin-top: 16px;">
-                        <h4 style="font-size: 13px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">Required Skills</h4>
-                        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-                            ${ev.required_skills.map(s => `<span style="background: var(--bg-surface); border: 1px solid var(--border-light); padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 500;">${escapeHTML(s)}</span>`).join('')}
-                        </div>
-                    </div>
-                `;
-            }
-
-            let contactHtml = '';
-            if (ev.contact_person_name || ev.contact_person_phone || ev.contact_person_email) {
-                contactHtml = `
-                    <div style="margin-top: 16px; padding: 12px 16px; background: var(--bg-surface); border-radius: 8px; font-size: 13px;">
-                        <span style="font-weight: 600; color: var(--text-main);">Coordinator:</span> ${escapeHTML(ev.contact_person_name || 'Event Coordinator')}
-                        ${ev.contact_person_phone ? `<br><span style="color: var(--text-muted);">Phone:</span> ${escapeHTML(ev.contact_person_phone)}` : ''}
-                        ${ev.contact_person_email ? `<br><span style="color: var(--text-muted);">Email:</span> ${escapeHTML(ev.contact_person_email)}` : ''}
-                    </div>
+                    ${startTimeStr ? `&nbsp;•&nbsp;<i data-lucide="clock" style="width: 15px; height: 15px;"></i> ${startTimeStr}${endTimeStr ? ` - ${endTimeStr}` : ''}` : ''}
                 `;
             }
 
@@ -256,7 +203,6 @@ document.addEventListener('DOMContentLoaded', () => {
                             <div>
                                 <div style="font-weight: 600; font-size: 14px; color: var(--text-main);">${escapeHTML(ev.location_name || 'Location')}</div>
                                 <div style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">${escapeHTML(ev.location_address || 'Address provided upon registration')}</div>
-                                ${ev.meeting_point ? `<div style="font-size: 12px; color: var(--accent-primary); margin-top: 4px; font-weight: 500;">Meeting Point: ${escapeHTML(ev.meeting_point)}</div>` : ''}
                             </div>
                         </div>
 
@@ -265,18 +211,12 @@ document.addEventListener('DOMContentLoaded', () => {
                             <p style="font-size: 14px; line-height: 1.6; color: var(--text-main); white-space: pre-line;">${escapeHTML(ev.description || 'Join fellow volunteers in making a tangible difference in the community.')}</p>
                         </div>
 
-                        ${perksHtml}
-                        ${skillsHtml}
-                        ${contactHtml}
-
                         <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-light); display: flex; gap: 12px; align-items: center;">
                             <div style="font-size: 13px; color: var(--text-muted);">
-                                <strong>${ev.volunteers_needed || 0}</strong> volunteers needed
+                                <strong>${escapeHTML(ev.registration_status_message)}</strong>
                             </div>
                             <div style="margin-left: auto; display: flex; gap: 8px;">
-                                <a href="login.html?redirect=volunteer/my-events.html" class="btn btn-primary" style="padding: 10px 20px; font-size: 14px;">
-                                    Sign In & Register
-                                </a>
+                                ${registerLink(ev, 'padding: 10px 20px; font-size: 14px;')}
                                 <a href="join-us.html" class="btn btn-outline" style="padding: 10px 16px; font-size: 14px;">
                                     Join SevaLog
                                 </a>
@@ -296,16 +236,24 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function escapeHTML(str) {
-        if (!str) return '';
-        return String(str)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#039;');
+    // Real photos replace the sample pictures as soon as an admin has posted some
+    async function loadGallery() {
+        const gallery = document.querySelector('.masonry-gallery');
+        if (!gallery) return;
+        try {
+            const { data } = await ApiClient.request('/public/gallery?limit=12');
+            if (data.length === 0) return;
+            gallery.innerHTML = data.map((post, i) => `
+                <figure class="gallery-item${i === 0 ? ' large' : ''}" style="margin: 0;">
+                    <img src="${escapeHTML(ApiClient.baseUrl + post.image_path)}" alt="${escapeHTML(post.title)}" title="${escapeHTML(post.description || post.title)}" loading="lazy">
+                </figure>`).join('');
+        } catch (err) {
+            console.warn('Gallery not loaded:', err.message);
+        }
     }
 
     // Initialize Hub
-    loadHubData();
+    loadList('upcoming', upcomingGrid, renderUpcoming);
+    loadList('past', pastGrid, renderPast);
+    loadGallery();
 });

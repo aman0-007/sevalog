@@ -18,15 +18,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Helper: Safely get input values
     const getVal = (id) => document.getElementById(id)?.value.trim() || '';
+    // Spaces are part of a password
+    const getPassword = (id) => document.getElementById(id)?.value || '';
+    const MIN_PASSWORD = 8;
+    const MAX_PASSWORD = 72;
     const getChecked = (name) => Array.from(document.querySelectorAll(`input[name="${name}"]:checked`)).map(cb => cb.value);
 
     // Global Alert Notification Helpers
-    const showAlert = (elId, message, type = 'error') => {
+    // message is plain text. Pass extraHtml only for markup written in this file.
+    const showAlert = (elId, message, type = 'error', extraHtml = '') => {
         const el = document.getElementById(elId);
         if (!el) return;
         el.className = `auth-alert auth-alert-${type} visible`;
         const iconName = type === 'success' ? 'check-circle-2' : (type === 'info' ? 'info' : 'alert-circle');
-        el.innerHTML = `<i data-lucide="${iconName}"></i><div>${message}</div>`;
+        el.innerHTML = `<i data-lucide="${iconName}"></i><div>${Utils.esc(message)}${extraHtml}</div>`;
         if (window.lucide) lucide.createIcons();
     };
 
@@ -56,76 +61,38 @@ document.addEventListener('DOMContentLoaded', () => {
     // ==========================================
     // 1. GLOBAL SESSION UI
     // ==========================================
-    document.getElementById('logout-btn')?.addEventListener('click', (e) => {
-        e.preventDefault();
-        ApiClient.clearSession();
-    });
-
-    const storedUserData = localStorage.getItem('samithi_user');
-    const token = localStorage.getItem('samithi_token');
-
-    // Route Protection: Redirect if attempting to access protected area without token
+    // (The logout button is handled in public-main.js and admin/main.js.)
     const currentPath = window.location.pathname;
-    const isProtectedArea = currentPath.includes('/admin/') || currentPath.includes('/volunteer/');
-    const isLoginPage = currentPath.endsWith('login.html');
+    const isLoginPage = /\/login(\.html)?$/.test(currentPath);
+    const isAdminArea = currentPath.includes('/admin/');
+    const redirectAfterLogin = new URLSearchParams(window.location.search).get('redirect');
+    const user = ApiClient.getUser();
+    const hasSession = Boolean(ApiClient.getToken() && user);
 
-    if (isProtectedArea && !isLoginPage && (!token || !storedUserData)) {
-        console.warn("[Auth] Access to protected area denied: No session found.");
-        const prefix = currentPath.includes('/admin/') || currentPath.includes('/volunteer/') ? '../' : '';
-        window.location.replace(prefix + 'login.html');
-        return;
-    }
+    if (!hasSession && ApiClient.isProtectedPage()) return ApiClient.goToLogin();
 
-    if (storedUserData && token) {
-        try {
-            const cachedUser = JSON.parse(storedUserData);
-            const nameEl = document.getElementById('user-name-top');
-            const welcomeEl = document.getElementById('welcome-text');
-            const initialEl = document.getElementById('user-initial');
-            const sidebarName = document.getElementById('sidebar-user-name');
-            const sidebarRole = document.getElementById('sidebar-user-role');
-            const sidebarAvatar = document.getElementById('sidebar-user-avatar');
+    const showUser = (u) => {
+        const setText = (id, text) => {
+            const el = document.getElementById(id);
+            if (el) el.innerText = text;
+        };
+        const firstName = u.firstName || 'User';
+        const fullName = `${firstName} ${u.lastName || ''}`.trim();
+        setText('welcome-text', `Welcome back, ${firstName}!`);
+        setText('user-name-top', fullName);
+        setText('user-initial', firstName.charAt(0).toUpperCase());
+    };
 
-            const fName = cachedUser.firstName || cachedUser.first_name || 'User';
-            const lName = cachedUser.lastName || cachedUser.last_name || '';
-            const fullName = `${fName} ${lName}`.trim();
-            const role = cachedUser.role === 'admin' ? 'Administrator' : (cachedUser.role ? cachedUser.role.charAt(0).toUpperCase() + cachedUser.role.slice(1) : 'Admin');
-
-            if (welcomeEl) welcomeEl.innerText = `Welcome back, ${fName}!`;
-            if (nameEl) nameEl.innerText = fullName;
-            if (initialEl) initialEl.innerText = fName.charAt(0).toUpperCase();
-            if (sidebarName) sidebarName.innerText = fullName;
-            if (sidebarRole) sidebarRole.innerText = role;
-            if (sidebarAvatar) sidebarAvatar.innerText = fName.charAt(0).toUpperCase();
-
-            // Auto-redirect if user lands on public/login page while authenticated
-            if (currentPath.endsWith('login.html') || currentPath.endsWith('index.html') || currentPath === '/' || currentPath.endsWith('SevaLog/')) {
-                const prefix = currentPath.includes('frontend') ? '' : 'frontend/';
-                const dest = cachedUser.role === 'admin' ? 'admin/admin.html' : 'volunteer/dashboard.html';
-                window.location.replace(prefix + dest);
-            }
-
-            // Asynchronously validate session against /api/auth/me
-            ApiClient.validateSession().then((freshUser) => {
-                if (freshUser) {
-                    const freshFName = freshUser.firstName || freshUser.first_name || fName;
-                    const freshLName = freshUser.lastName || freshUser.last_name || lName;
-                    const freshFullName = `${freshFName} ${freshLName}`.trim();
-                    const freshRole = freshUser.role === 'admin' ? 'Administrator' : (freshUser.role ? freshUser.role.charAt(0).toUpperCase() + freshUser.role.slice(1) : 'Admin');
-
-                    if (welcomeEl) welcomeEl.innerText = `Welcome back, ${freshFName}!`;
-                    if (nameEl) nameEl.innerText = freshFullName;
-                    if (initialEl) initialEl.innerText = freshFName.charAt(0).toUpperCase();
-                    if (sidebarName) sidebarName.innerText = freshFullName;
-                    if (sidebarRole) sidebarRole.innerText = freshRole;
-                    if (sidebarAvatar) sidebarAvatar.innerText = freshFName.charAt(0).toUpperCase();
-                }
-            });
-
-        } catch (e) {
-            console.error("Session parse error, clearing:", e);
-            ApiClient.clearSession();
+    if (hasSession) {
+        // Signed-in users have nothing to do on the login pages, and each role has its own area.
+        if (isLoginPage && !(isAdminArea && user.role !== 'admin')) {
+            return window.location.replace(ApiClient.landingPage(user.role, redirectAfterLogin));
         }
+        if (ApiClient.isProtectedPage() && isAdminArea !== (user.role === 'admin')) {
+            return window.location.replace(ApiClient.homePage(user.role));
+        }
+        showUser(user);
+        ApiClient.validateSession().then((fresh) => fresh && showUser(fresh));
     }
 
     // ==========================================
@@ -144,12 +111,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 hideAlert('login-alert');
                 setButtonState(btn, true);
                 const email = getVal('login-email');
-                const password = getVal('login-password');
+                const password = getPassword('login-password');
                 
                 const response = await ApiClient.request('/auth/login', 'POST', { email, password });
                 ApiClient.setSession(response.data.token, response.data.user);
 
-                window.location.href = response.data.user.role === 'admin' ? 'admin/admin.html' : 'volunteer/dashboard.html';
+                window.location.href = ApiClient.landingPage(response.data.user.role, redirectAfterLogin);
             } catch (error) {
                 showAlert('login-alert', error.message || 'Invalid email or password. Please try again.', 'error');
                 setButtonState(btn, false, origHtml);
@@ -174,7 +141,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 setTimeout(() => wrapper.classList.remove('field-error-pulse'), 600);
                 wrapper.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 setTimeout(() => {
-                    try { field.focus(); } catch (err) {}
+                    field.focus();
                 }, 300);
             }
             if (errorMessage) {
@@ -189,12 +156,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const now = new Date();
         const maxDobDate = new Date(now.getFullYear() - 14, now.getMonth(), now.getDate());
         const minDobDate = new Date(now.getFullYear() - 60, now.getMonth(), now.getDate());
-        const maxDobStr = maxDobDate.toISOString().split('T')[0];
-        const minDobStr = minDobDate.toISOString().split('T')[0];
 
         if (dobInput) {
-            dobInput.min = minDobStr;
-            dobInput.max = maxDobStr;
+            dobInput.min = Utils.toDateInput(minDobDate);
+            dobInput.max = Utils.toDateInput(maxDobDate);
 
             const checkDobLive = () => {
                 const val = dobInput.value;
@@ -203,7 +168,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     dobWrapper?.classList.remove('is-valid', 'is-invalid');
                     return null;
                 }
-                const chosenDate = new Date(val);
+                const chosenDate = Utils.parseDate(val);
                 if (chosenDate > maxDobDate) {
                     if (dobHint) {
                         dobHint.textContent = 'Volunteers must be at least 14 years old.';
@@ -221,9 +186,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     dobWrapper?.classList.remove('is-valid');
                     return false;
                 } else {
-                    const ageDiffMs = Date.now() - chosenDate.getTime();
-                    const ageDate = new Date(ageDiffMs);
-                    const calculatedAge = Math.abs(ageDate.getUTCFullYear() - 1970);
+                    let calculatedAge = now.getFullYear() - chosenDate.getFullYear();
+                    if (new Date(now.getFullYear(), chosenDate.getMonth(), chosenDate.getDate()) > now) calculatedAge--;
                     if (dobHint) {
                         dobHint.textContent = `✓ Age: ${calculatedAge} years (Eligible range 14–60)`;
                         dobHint.className = 'field-live-feedback is-valid';
@@ -254,7 +218,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (isMet) {
                     occBadge.className = 'occupation-requirement-badge is-satisfied';
                     const detail = (collegeVal && profVal) ? 'Both provided' : (collegeVal ? `College: ${collegeVal}` : `Profession: ${profVal}`);
-                    occBadge.innerHTML = `<i data-lucide="check-circle-2" style="width: 15px; height: 15px;"></i> <span>✓ Requirement met (${detail})</span>`;
+                    occBadge.innerHTML = `<i data-lucide="check-circle-2" style="width: 15px; height: 15px;"></i> <span>✓ Requirement met (${Utils.esc(detail)})</span>`;
                 } else {
                     occBadge.className = 'occupation-requirement-badge';
                     occBadge.innerHTML = `<i data-lucide="alert-circle" style="width: 15px; height: 15px;"></i> <span>Provide at least one: College Name or Current Profession</span>`;
@@ -320,11 +284,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const evaluatePasswordStrength = (pw) => {
             if (!pw) return { score: 0, label: 'Enter password', levelClass: '' };
-            if (pw.length < 6) return { score: 1, label: 'Too short (min 6)', levelClass: 'strength-weak' };
+            if (pw.length < MIN_PASSWORD) return { score: 1, label: `Too short (min ${MIN_PASSWORD})`, levelClass: 'strength-weak' };
 
             let score = 0;
-            if (pw.length >= 6) score++;
             if (pw.length >= 8) score++;
+            if (pw.length >= 12) score++;
             if (/[A-Z]/.test(pw)) score++;
             if (/[0-9]/.test(pw)) score++;
             if (/[^A-Za-z0-9]/.test(pw)) score++;
@@ -355,13 +319,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     pwHint.textContent = '';
                     pwHint.className = 'field-live-feedback';
                     pwWrapper?.classList.remove('is-valid', 'is-invalid');
-                } else if (pwVal.length < 6) {
-                    pwHint.textContent = `At least 6 characters required (${pwVal.length}/6)`;
+                } else if (pwVal.length < MIN_PASSWORD) {
+                    pwHint.textContent = `At least ${MIN_PASSWORD} characters required (${pwVal.length}/${MIN_PASSWORD})`;
                     pwHint.className = 'field-live-feedback is-invalid';
                     pwWrapper?.classList.add('is-invalid');
                     pwWrapper?.classList.remove('is-valid');
                 } else {
-                    pwHint.textContent = '✓ Minimum 6 characters met';
+                    pwHint.textContent = `✓ Minimum ${MIN_PASSWORD} characters met`;
                     pwHint.className = 'field-live-feedback is-valid';
                     pwWrapper?.classList.add('is-valid');
                     pwWrapper?.classList.remove('is-invalid');
@@ -375,13 +339,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     confirmPwHint.className = 'field-live-feedback';
                     confirmPwWrapper?.classList.remove('is-valid', 'is-invalid');
                 } else if (pwVal && confirmVal === pwVal) {
-                    if (pwVal.length >= 6) {
+                    if (pwVal.length >= MIN_PASSWORD) {
                         confirmPwHint.textContent = '✓ Passwords match';
                         confirmPwHint.className = 'field-live-feedback is-valid';
                         confirmPwWrapper?.classList.add('is-valid');
                         confirmPwWrapper?.classList.remove('is-invalid');
                     } else {
-                        confirmPwHint.textContent = 'Passwords match, but min. 6 characters required';
+                        confirmPwHint.textContent = `Passwords match, but min. ${MIN_PASSWORD} characters required`;
                         confirmPwHint.className = 'field-live-feedback is-invalid';
                         confirmPwWrapper?.classList.add('is-invalid');
                         confirmPwWrapper?.classList.remove('is-valid');
@@ -432,7 +396,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 // Phone number constraint (10 digits, optional +91)
                 const phone = getVal('phone_number');
-                const cleanPhone = phone.replace(/[\s\-]/g, '');
+                const cleanPhone = phone.replace(/[\s-]/g, '');
                 if (!cleanPhone || !/^(\+91)?[0-9]{10}$/.test(cleanPhone)) {
                     focusAndScrollToField('phone_number', "Please enter a valid 10-digit mobile number.");
                     return;
@@ -441,7 +405,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Date of birth constraint: Eligible range 14 to 60 years
                 const dob = getVal('date_of_birth');
                 if (dob) {
-                    const dobDate = new Date(dob);
+                    const dobDate = Utils.parseDate(dob);
                     if (dobDate > maxDobDate) {
                         focusAndScrollToField('date_of_birth', "Volunteers must be at least 14 years old.");
                         return;
@@ -476,7 +440,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Emergency contact phone constraint (if provided)
                 const emergencyPhone = getVal('emergency_contact_number');
                 if (emergencyPhone) {
-                    const cleanEmergPhone = emergencyPhone.replace(/[\s\-]/g, '');
+                    const cleanEmergPhone = emergencyPhone.replace(/[\s-]/g, '');
                     if (!/^(\+91)?[0-9]{10}$/.test(cleanEmergPhone)) {
                         focusAndScrollToField('emergency_contact_number', "Please enter a valid 10-digit emergency contact number.");
                         return;
@@ -491,10 +455,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 // Password validation & matching
-                const password = getVal('password_hash');
-                const confirmPassword = getVal('confirm_password');
-                if (password.length < 6) {
-                    focusAndScrollToField('password_hash', "Password must be at least 6 characters long.");
+                const password = getPassword('password_hash');
+                const confirmPassword = getPassword('confirm_password');
+                if (password.length < MIN_PASSWORD || password.length > MAX_PASSWORD) {
+                    focusAndScrollToField('password_hash', `Password must have ${MIN_PASSWORD} to ${MAX_PASSWORD} characters.`);
                     return;
                 }
                 if (password !== confirmPassword) {
@@ -504,44 +468,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 setButtonState(btn, true);
 
-                // Step 1: Register Core Account
-                const authPayload = {
-                    firstName: firstName,
-                    lastName: lastName,
-                    email: email,
-                    password: password,
+                const { data } = await ApiClient.request('/auth/register', 'POST', {
+                    firstName, lastName, email, password,
                     phoneNumber: cleanPhone,
                     collegeName: college,
-                    profession: prof
-                };
-                
-                const authRes = await ApiClient.request('/auth/register', 'POST', authPayload);
-                ApiClient.setSession(authRes.data.token, authRes.data.user);
-
-                // Step 2: Update Detailed Profile
-                const profilePayload = {
-                    ...authPayload,
-                    collegeName: college,
                     profession: prof,
-                    city: getVal('city'),
+                    dateOfBirth: dob || null,
+                    gender, bloodGroup, pincode,
                     residentialAddress: getVal('residential_address'),
-                    dateOfBirth: dob,
-                    gender: gender,
-                    bloodGroup: bloodGroup,
-                    educationLevel: getVal('education_level'),
+                    city: getVal('city'),
                     state: getVal('state'),
-                    pincode: pincode ? pincode.trim() : '',
+                    educationLevel: getVal('education_level'),
                     emergencyContactName: getVal('emergency_contact_name'),
                     emergencyContactRelation: getVal('emergency_contact_relation'),
-                    emergencyContactNumber: emergencyPhone ? emergencyPhone.trim() : '',
+                    emergencyContactNumber: emergencyPhone.replace(/[\s-]/g, ''),
                     medicalConditions: getVal('medical_conditions'),
                     languagesSpoken: getChecked('languages_spoken'),
                     skills: getChecked('skills'),
                     interestedActivities: getChecked('interested_activities'),
-                };
-
-                await ApiClient.request('/volunteer/profile', 'PUT', profilePayload);
-                window.location.href = 'volunteer/dashboard.html'; 
+                });
+                ApiClient.setSession(data.token, data.user);
+                window.location.href = ApiClient.homePage(data.user.role);
 
             } catch (error) {
                 showAlert('reg-alert', error.message || 'Registration failed. Please review your details.', 'error');
@@ -568,7 +515,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 errBox.style.display = 'none';
                 
                 const email = getVal('email');
-                const password = getVal('password');
+                const password = getPassword('password');
                 const response = await ApiClient.request('/auth/login', 'POST', { email, password });
                 
                 const user = response.data.user;
@@ -579,7 +526,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 ApiClient.setSession(token, user);
-                window.location.href = 'admin.html';
+                window.location.href = ApiClient.landingPage('admin', redirectAfterLogin);
 
             } catch (error) {
                 errText.innerText = error.message;
@@ -588,10 +535,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
-
-    // ==========================================
-    // 5. ALERT NOTIFICATION HELPERS (Hoisted to top)
-    // ==========================================
 
     // ==========================================
     // 6. FORGOT PASSWORD (MODAL & STANDALONE)
@@ -639,10 +582,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 setButtonState(btn, true);
 
                 const response = await ApiClient.request('/auth/forgot-password', 'POST', { email });
-                let successMsg = response.message || "A password reset link has been dispatched to your email.";
-                if (response.dev_reset_link) {
-                    successMsg += `<div style="margin-top: 10px;"><a href="${response.dev_reset_link}" class="btn btn-primary" style="font-size: 12.5px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; font-weight: 700;"><i data-lucide="key" style="width: 14px;"></i> Continue to Reset Password &rarr;</a></div>`;
-                }
+                const successMsg = response.message || "A password reset link has been sent to your email.";
                 showAlert('forgot-modal-alert', successMsg, 'success');
                 btn.disabled = true;
                 btn.innerHTML = `<i data-lucide="check" style="width:18px;"></i> Reset Link Sent`;
@@ -668,10 +608,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 setButtonState(btn, true);
 
                 const response = await ApiClient.request('/auth/forgot-password', 'POST', { email });
-                let successMsg = response.message || "A password reset link has been dispatched to your email address.";
-                if (response.dev_reset_link) {
-                    successMsg += `<div style="margin-top: 12px;"><a href="${response.dev_reset_link}" class="btn btn-primary" style="font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 8px; font-weight: 700;"><i data-lucide="key" style="width: 14px;"></i> Proceed to Reset Password &rarr;</a></div>`;
-                }
+                const successMsg = response.message || "A password reset link has been dispatched to your email address.";
                 showAlert('forgot-page-alert', successMsg, 'success');
                 btn.disabled = true;
                 btn.innerHTML = `<i data-lucide="check" style="width:18px;"></i> Reset Link Sent`;
@@ -760,34 +697,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             try {
-                const res = await ApiClient.request('/auth/forgot-password', 'POST', { email });
-
-                // If backend provided dev_reset_link directly in API response
-                if (res && res.dev_reset_link) {
-                    const freshParsed = parseResetLink(res.dev_reset_link);
-                    if (freshParsed) {
-                        applyExtractedDetails(freshParsed, true);
-                        try {
-                            window.history.replaceState({}, '', res.dev_reset_link);
-                        } catch (_) {}
-
-                        showAlert(
-                            'reset-page-alert',
-                            `<strong>Fresh Reset Link Activated!</strong> An active security token has been loaded for <strong>${email}</strong>. Enter your new password below to update your account.`,
-                            'success'
-                        );
-                        const newPwInput = document.getElementById('reset-new-password');
-                        if (newPwInput) newPwInput.focus();
-                        return;
-                    }
-                }
-
-                // If email dispatch only
-                showAlert(
-                    'reset-page-alert',
-                    `<strong>Fresh Link Dispatched!</strong> A new password reset link was sent to <strong>${email}</strong>. Please check your inbox and click the new link or paste it below.`,
-                    'success'
-                );
+                await ApiClient.request('/auth/forgot-password', 'POST', { email });
+                showAlert('reset-page-alert', `If ${email} belongs to an account, a new reset link is on its way. Open the link from your inbox, or paste it below.`, 'success');
                 if (pasteGroup) pasteGroup.style.display = 'block';
                 if (togglePasteWrap) togglePasteWrap.style.display = 'none';
                 if (linkInput) {
@@ -954,8 +865,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         }
                         showAlert(
                             'reset-page-alert',
-                            `<div><strong>This reset link has expired</strong><p style="margin: 4px 0 8px 0; font-size: 13px;">This security token expired at <strong>${expDateStr}</strong> (tokens are active for 15 minutes). Click the button below to generate an active link.</p><button type="button" id="btn-alert-resend-fresh" class="btn btn-primary" style="font-size: 12.5px; padding: 6px 12px; border-radius: 8px; font-weight: 700;"><i data-lucide="refresh-cw" style="width: 14px;"></i> Request Fresh Reset Link</button></div>`,
-                            'info'
+                            `This reset link expired on ${expDateStr}. Links work for 15 minutes.`,
+                            'info',
+                            '<div style="margin-top: 8px;"><button type="button" id="btn-alert-resend-fresh" class="btn btn-primary" style="font-size: 12.5px; padding: 6px 12px; border-radius: 8px; font-weight: 700;"><i data-lucide="refresh-cw" style="width: 14px;"></i> Request Fresh Reset Link</button></div>',
                         );
                         const alertResendBtn = document.getElementById('btn-alert-resend-fresh');
                         if (alertResendBtn) {
@@ -965,7 +877,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             });
                         }
                     } else {
-                        if (accountStatusLabel) accountStatusLabel.textContent = 'Valid Reset Link Verified';
+                        if (accountStatusLabel) accountStatusLabel.textContent = 'Valid Reset Link Detected';
                         if (accountBadgeChip) {
                             accountBadgeChip.textContent = 'Active';
                             accountBadgeChip.style.background = '#16A34A';
@@ -991,7 +903,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 tokenBadge.style.display = 'inline-flex';
                 if (tokenBadgeText) {
                     const shortId = userId.length > 8 ? `${userId.slice(0, 8)}...` : userId;
-                    tokenBadgeText.textContent = `Security Token Verified (${shortId})`;
+                    tokenBadgeText.textContent = `Reset link detected (${shortId})`;
                 }
             }
 
@@ -1104,8 +1016,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const userId = (hiddenUserIdInput && hiddenUserIdInput.value.trim()) || getVal('reset-user-id');
             const token = (hiddenTokenInput && hiddenTokenInput.value.trim()) || getVal('reset-token');
-            const newPassword = getVal('reset-new-password');
-            const confirmPassword = getVal('reset-confirm-password');
+            const newPassword = getPassword('reset-new-password');
+            const confirmPassword = getPassword('reset-confirm-password');
 
             try {
                 hideAlert('reset-page-alert');
@@ -1116,8 +1028,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!token) {
                     throw new Error("Security Token is missing. Paste your reset link in the box above or enter your token.");
                 }
-                if (newPassword.length < 6) {
-                    throw new Error("Password must be at least 6 characters long.");
+                if (newPassword.length < MIN_PASSWORD || newPassword.length > MAX_PASSWORD) {
+                    throw new Error(`Password must have ${MIN_PASSWORD} to ${MAX_PASSWORD} characters.`);
                 }
                 if (newPassword !== confirmPassword) {
                     throw new Error("Passwords do not match. Please re-enter.");
@@ -1148,11 +1060,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (isExpiredOrInvalid) {
                     const email = (accountEmailText && accountEmailText.textContent.trim()) || (resetUserEmailInput && resetUserEmailInput.value.trim());
-                    const emailTarget = email ? ` for <strong>${email}</strong>` : '';
                     showAlert(
-                        'reset-page-alert',
-                        `<div><strong>Password Reset Link Expired or Invalid</strong><p style="margin: 4px 0 8px 0; font-size: 13px; color: #7F1D1D;">${errorMsg}</p><div style="display: flex; gap: 8px; flex-wrap: wrap;"><button type="button" id="btn-submit-resend-fresh" class="btn btn-primary" style="font-size: 12.5px; padding: 6px 12px; border-radius: 8px; font-weight: 700;"><i data-lucide="refresh-cw" style="width: 14px;"></i> Request Fresh Link${emailTarget}</button><a href="/frontend/forgot-password.html" class="btn btn-outline" style="font-size: 12.5px; padding: 6px 12px; border-radius: 8px; text-decoration: none; font-weight: 600;">Use Another Email</a></div></div>`,
-                        'error'
+                        'reset-page-alert', errorMsg, 'error',
+                        '<div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;"><button type="button" id="btn-submit-resend-fresh" class="btn btn-primary" style="font-size: 12.5px; padding: 6px 12px; border-radius: 8px; font-weight: 700;"><i data-lucide="refresh-cw" style="width: 14px;"></i> Request Fresh Link</button><a href="/frontend/forgot-password.html" class="btn btn-outline" style="font-size: 12.5px; padding: 6px 12px; border-radius: 8px; text-decoration: none; font-weight: 600;">Use Another Email</a></div>',
                     );
                     const submitResendBtn = document.getElementById('btn-submit-resend-fresh');
                     if (submitResendBtn) {

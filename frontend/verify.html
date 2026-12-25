@@ -4,19 +4,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport"
-        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+        content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Verify Certificate | SevaLog Credential Registry</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap"
         rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@1.96.0/dist/umd/lucide.min.js" integrity="sha384-pCpzBAhbUvzob+JhWwO2IDuVvjbxosYZPe/7lSsOKZkaFA1ZrCfu4oSgZrj69AXt" crossorigin="anonymous"></script>
 
     <link rel="stylesheet" href="public-layout.css">
     <link rel="stylesheet" href="volunteer/documents.css">
     <link rel="stylesheet" href="verify.css">
 
+    <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
     <!-- PWA Manifest -->
     <link rel="manifest" href="../manifest.json">
 
@@ -24,7 +25,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="SevaLog">
-    <link rel="apple-touch-icon" href="/assets/icons/icon-192x192.png">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
 
     <!-- Theme Color for Browser Chrome -->
     <meta name="theme-color" content="#3B82F6">
@@ -70,7 +71,7 @@
                 <div class="verify-search-icon">
                     <i data-lucide="search" style="width: 20px; height: 20px;"></i>
                 </div>
-                <input type="text" id="cert-id-input" class="verify-search-input"
+                <input type="text" id="cert-id-input" aria-label="Certificate ID" class="verify-search-input"
                     placeholder="Enter Certificate UUID (e.g., 550e8400-e29b-41d4-a716-446655440000)"
                     autocomplete="off" spellcheck="false" required>
                 <button type="button" id="cert-clear-btn" class="verify-clear-btn" aria-label="Clear input">
@@ -261,11 +262,13 @@
     <!-- Scripts -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="../js/config.js"></script>
+    <script src="../js/utils.js"></script>
     <script src="../js/api.js"></script>
     <script src="public-main.js"></script>
+    <script src="../js/certificate.js"></script>
     <script src="verify.js"></script>
     <script src="../js/pwa.js"></script>
-    <script src="../js/protect.js"></script>
 </body>
 
 </html>

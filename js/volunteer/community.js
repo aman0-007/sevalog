@@ -1,3 +1,5 @@
+const { esc } = Utils;
+
 // ==========================================
 // COMMUNITY.JS (Real API Integration & PWA Tab Switcher)
 // ==========================================
@@ -5,7 +7,6 @@
 // Global Mobile Tab Switcher: Immediately available regardless of lifecycle state
 window.switchCommunityTab = function(target) {
     const communityGrid = document.getElementById('community-grid');
-    const mobileTabs = document.querySelectorAll('.comm-mobile-tab-btn');
     const feedBtn = document.getElementById('tab-btn-feed');
     const lbBtn = document.getElementById('tab-btn-leaderboard');
 
@@ -55,35 +56,19 @@ async function initCommunity() {
     communityInitialized = true;
 
     // 1. Auth Check
-    const token = typeof ApiClient !== 'undefined' ? ApiClient.getToken() : null;
-    if (!token) {
-        window.location.href = '../login.html'; 
-        return;
-    }
+    if (!ApiClient.getToken()) return; // auth.js redirects
 
-    // 2. Attach Mobile View Toggle Tab Listeners with Touch/Click Dual-Support
-    const mobileTabs = document.querySelectorAll('.comm-mobile-tab-btn');
-    let lastTabTapTime = 0;
-
-    mobileTabs.forEach(btn => {
-        const handleTabSwitch = (e) => {
-            const now = Date.now();
-            if (now - lastTabTapTime < 300) return; // Prevent double-triggering from touch+click
-            lastTabTapTime = now;
-
-            const target = btn.dataset.target || (btn.id === 'tab-btn-leaderboard' ? 'leaderboard' : 'feed');
-            window.switchCommunityTab(target);
-        };
-
-        btn.addEventListener('click', handleTabSwitch);
-        btn.addEventListener('touchend', handleTabSwitch, { passive: true });
+    // 2. Feed / leaderboard switch on small screens
+    document.querySelectorAll('.comm-mobile-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => window.switchCommunityTab(btn.dataset.target || (btn.id === 'tab-btn-leaderboard' ? 'leaderboard' : 'feed')));
     });
 
     // 3. Render Real Activity Feed
-    async function renderFeed() {
+    // quiet: refresh in the background, without a spinner and without an error over a feed that works
+    async function renderFeed({ quiet = false } = {}) {
         const feedContainer = document.getElementById('live-feed');
         if (!feedContainer) return;
-        feedContainer.innerHTML = '<div class="loading-state"><i data-lucide="loader-2" class="spin"></i> Loading live feed...</div>';
+        if (!quiet) feedContainer.innerHTML = '<div class="loading-state"><i data-lucide="loader-2" class="spin"></i> Loading live feed...</div>';
         if (typeof lucide !== 'undefined') lucide.createIcons();
         
         try {
@@ -115,39 +100,26 @@ async function initCommunity() {
                 const avatar = `${(post.first_name || 'V').charAt(0)}${post.last_name_initial || ''}`;
 
                 return `
-                <div class="feed-post reveal">
+                <div class="feed-post">
                     <div class="post-header">
-                        <div class="post-avatar">${avatar}</div>
+                        <div class="post-avatar">${esc(avatar)}</div>
                         <div class="post-meta">
-                            <h4>${post.first_name || 'Volunteer'} ${post.last_name_initial ? post.last_name_initial + '.' : ''}</h4>
+                            <h4>${esc(VolunteerUI.personName(post))}</h4>
                             <span>${timeString}</span>
                         </div>
                     </div>
                     <div class="post-body">
-                        ${post.action || 'Participated in community service'} 
-                        ${post.event_title ? `<br><span class="post-highlight">${post.event_title}</span>` : ''}
-                    </div>
-                    <div class="post-actions">
-                        <button class="action-btn high-five-btn" type="button" aria-label="High Five">
-                            <i data-lucide="hand"></i> <span>High Five!</span>
-                        </button>
+                        ${esc(post.action || 'Participated in community service')} 
+                        ${post.event_title ? `<br><span class="post-highlight">${esc(post.event_title)}</span>` : ''}
                     </div>
                 </div>`;
             }).join('');
-
-            // Attach Visual High-Five Logic
-            document.querySelectorAll('.high-five-btn').forEach(btn => {
-                btn.addEventListener('click', function() {
-                    this.classList.toggle('active');
-                    const span = this.querySelector('span');
-                    span.innerText = this.classList.contains('active') ? 'High Fived!' : 'High Five!';
-                });
-            });
 
             if (typeof lucide !== 'undefined') lucide.createIcons();
 
         } catch (error) {
             console.error("Failed to load feed:", error);
+            if (quiet) return;
             feedContainer.innerHTML = `
                 <div class="empty-state-card">
                     <div class="empty-state-icon" style="color: #EF4444; background: rgba(239, 68, 68, 0.08);">
@@ -175,11 +147,13 @@ async function initCommunity() {
     async function renderBoard(filterType) {
         if (!lbContent) return;
         window.currentBoardFilter = filterType;
+        const isStale = () => window.currentBoardFilter !== filterType;
         lbContent.innerHTML = '<div class="loading-state"><i data-lucide="loader-2" class="spin"></i> Loading rankings...</div>';
         if (typeof lucide !== 'undefined') lucide.createIcons();
 
         try {
             const response = await ApiClient.request(`/volunteer/leaderboard?type=${filterType}`, 'GET');
+            if (isStale()) return;
             const data = response.data || [];
 
             if (data.length === 0) {
@@ -197,18 +171,18 @@ async function initCommunity() {
             }
 
             lbContent.innerHTML = data.map((item, index) => {
-                let rankClass = index < 3 ? `rank-${index + 1}` : '';
+                const rankClass = index < 3 ? `rank-${index + 1}` : '';
                 return `
-                    <div class="lb-row">
+                    <div class="lb-row"${item.is_me ? ' style="background: rgba(59, 130, 246, 0.08);"' : ''}>
                         <div class="lb-rank ${rankClass}">#${index + 1}</div>
                         <div class="lb-user">
-                            <div class="lb-user-avatar">${(item.first_name || 'V').charAt(0)}</div>
+                            <div class="lb-user-avatar">${esc((item.first_name || 'V').charAt(0))}</div>
                             <div class="lb-user-info">
-                                <h5>${item.first_name || 'Volunteer'} ${item.last_name_initial ? item.last_name_initial + '.' : ''}</h5>
-                                <span>${item.group_tag || 'Active Volunteer'}</span>
+                                <h5>${esc(VolunteerUI.personName(item))}${item.is_me ? ' (you)' : ''}</h5>
+                                <span>${esc(item.group_tag || 'Active Volunteer')}</span>
                             </div>
                         </div>
-                        <div class="lb-score">${item.total_hours || 0} hrs</div>
+                        <div class="lb-score">${esc(Number(item.total_hours) || 0)} hrs</div>
                     </div>
                 `;
             }).join('');
@@ -217,6 +191,7 @@ async function initCommunity() {
 
         } catch (error) {
             console.error("Failed to load leaderboard:", error);
+            if (isStale()) return;
             lbContent.innerHTML = `
                 <div class="empty-state-card" style="border: none; padding: 32px 16px; box-shadow: none;">
                     <div class="empty-state-icon" style="color: #EF4444; background: rgba(239, 68, 68, 0.08);">
@@ -240,7 +215,6 @@ async function initCommunity() {
             renderBoard(tab.dataset.board);
         };
         tab.addEventListener('click', switchLbTab);
-        tab.addEventListener('touchend', switchLbTab, { passive: true });
     });
 
     // Initialize
@@ -248,7 +222,7 @@ async function initCommunity() {
     renderBoard('global'); // Default to global tab
     
     // Periodically refresh the live feed every 60 seconds
-    setInterval(renderFeed, 60000); 
+    setInterval(() => document.hidden || renderFeed({ quiet: true }), 60000);
 }
 
 // Lifecycle Safe Execution (works in cached PWA and normal navigation)

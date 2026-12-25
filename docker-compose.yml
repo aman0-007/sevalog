@@ -1,0 +1,11 @@
+# The website alone. To run it together with the API, database and test mailbox,
+# use "make docker-up-web" in the sevalog_backend repository.
+services:
+  web:
+    build: .
+    image: sevalog-web
+    environment:
+      API_BASE_URL: ${API_BASE_URL:-}
+    ports: ["127.0.0.1:${WEB_HOST_PORT:-3000}:3000"]
+    init: true
+    restart: unless-stopped

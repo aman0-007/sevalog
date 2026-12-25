@@ -1,0 +1,13 @@
+.git
+.github
+node_modules
+tests
+test-results
+playwright-report
+.env*
+Dockerfile
+docker-compose.yml
+Makefile
+*.md
+eslint.config.js
+playwright.config.js

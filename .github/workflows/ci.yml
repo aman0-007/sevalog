@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-unit:
+    name: Lint, unit tests, links
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run test:unit
+      - name: Known vulnerabilities in production packages
+        run: npm audit --omit=dev --audit-level=high
+
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v6
+        with: { name: playwright-report, path: playwright-report, retention-days: 7 }
+
+  docker:
+    name: Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Start the website and wait until it is healthy
+        run: API_BASE_URL=http://localhost:5000/api docker compose up --build -d --wait
+      - name: Smoke test
+        run: |
+          curl -fsS http://localhost:3000/ | grep -q SevaLog
+          curl -fsS http://localhost:3000/js/config.js | grep -q 'localhost:5000'
+          test "$(curl -s -o /dev/null -w '%{http_code}' --path-as-is http://localhost:3000/../package.json)" = 404
+          test "$(docker compose exec -T web id -u)" != "0"
+      - if: failure()
+        run: docker compose logs

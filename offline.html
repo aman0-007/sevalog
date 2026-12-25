@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Offline | SevaLog</title>
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; background: #F8FAFC; color: #0F172A; text-align: center; padding: 20px; }
@@ -9,14 +10,15 @@
         p { color: #64748B; margin-bottom: 24px; }
         button { background: #3B82F6; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; cursor: pointer; }
     </style>
+    <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
     <!-- PWA Manifest -->
-    <link rel="manifest" href="../../manifest.json">
+    <link rel="manifest" href="/manifest.json">
 
     <!-- iOS Support -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="SevaLog">
-    <link rel="apple-touch-icon" href="/assets/icons/icon-192x192.png">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
 
     <!-- Theme Color for Browser Chrome -->
     <meta name="theme-color" content="#3B82F6">
@@ -26,6 +28,6 @@
     <h1>You're Offline</h1>
     <p>It looks like you've lost internet connection. Check your network and try again.</p>
     <button onclick="window.location.reload()">Try Again</button>
-    <script src="../../js/pwa.js"></script>
+    <script src="/js/pwa.js"></script>
 </body>
 </html>

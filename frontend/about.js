@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const cardStack = document.getElementById('mission-card-stack');
     
     if (cardStack) {
-        let cards = Array.from(cardStack.querySelectorAll('.stack-card'));
+        const cards = Array.from(cardStack.querySelectorAll('.stack-card'));
         let isAnimating = false;
         
         // Keeps track of the next automatic click direction

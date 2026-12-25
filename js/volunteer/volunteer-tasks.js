@@ -1,39 +1,15 @@
+const { esc: escapeHTML, linkify } = Utils;
+
 // ==========================================
 // VOLUNTEER-TASKS.JS (Optimized & Non-Blocking API Integration)
 // ==========================================
 
 document.addEventListener('DOMContentLoaded', async () => {
     let globalTasks = [];
-    let currentUser = null;
 
     // 1. Initialize Auth Check
-    const sessionData = localStorage.getItem('samithi_user');
-    const token = typeof ApiClient !== 'undefined' ? ApiClient.getToken() : null;
-    
-    if (!sessionData || !token) {
-        window.location.href = '../login.html'; 
-        return;
-    }
-
-    try {
-        currentUser = JSON.parse(sessionData) || {};
-    } catch (_) {
-        currentUser = {};
-    }
-
-    // Safely extract user attributes
-    const fName = currentUser.firstName || currentUser.first_name || 'Volunteer';
-    const lName = currentUser.lastName || currentUser.last_name || '';
-    const fullName = `${fName} ${lName}`.trim() || 'Volunteer';
-    const initial = (fName.charAt(0) || 'V').toUpperCase();
-    const currentUserId = String(currentUser.user_id || currentUser.userId || currentUser.id || currentUser.volunteer_id || '').trim();
-    const currentUserEmail = (currentUser.email || '').toLowerCase().trim();
-
-    // Setup User UI safely
-    const topNameEl = document.getElementById('user-name-top');
-    if (topNameEl) topNameEl.innerText = fullName;
-    const initialEl = document.getElementById('user-initial');
-    if (initialEl) initialEl.innerText = initial;
+    if (!ApiClient.getToken()) return; // auth.js redirects
+    const currentUserId = ApiClient.getUser()?.userId;
 
     // 2. Tab Navigation Logic
     const tabHeader = document.getElementById('task-tabs');
@@ -62,13 +38,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         'cancelled': { label: 'Cancelled', color: '#EF4444', bg: 'rgba(239, 68, 68, 0.1)' }
     };
 
-    // 4. URL Linkifier
-    function linkify(text) {
-        if (!text) return 'No description provided.';
-        const urlRegex = /(https?:\/\/[^\s]+)/g;
-        return text.replace(urlRegex, url => `<a href="${url}" target="_blank" class="auto-link" rel="noopener noreferrer">${url}</a>`);
-    }
-
     // 5. Deadline Formatter
     function formatDeadline(dateString, status) {
         if (!dateString) return `<span class="deadline-text"><i data-lucide="clock" style="width:14px;"></i> No Deadline</span>`;
@@ -96,16 +65,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return `<span class="deadline-text"><i data-lucide="calendar" style="width:14px;"></i> ${formatted}</span>`;
     }
 
-    // --- HELPER: Escape HTML to prevent XSS ---
-    function escapeHTML(str) {
-        if (!str) return '';
-        return String(str).replace(/[&<>'"]/g, 
-            tag => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
-            }[tag] || tag)
-        );
-    }
-
     // 6. Fetch & Categorize Data
     async function loadTasks() {
         const activeGrid = document.getElementById('my-active-grid');
@@ -120,45 +79,22 @@ document.addEventListener('DOMContentLoaded', async () => {
         try {
             const response = await ApiClient.request('/volunteer/tasks', 'GET');
             
-            // Normalize task data across multiple pagination and response shapes
-            let rawList = [];
-            if (Array.isArray(response)) {
-                rawList = response;
-            } else if (response && Array.isArray(response.data)) {
-                rawList = response.data;
-            } else if (response && response.data && Array.isArray(response.data.data)) {
-                rawList = response.data.data;
-            } else if (response && response.data && Array.isArray(response.data.tasks)) {
-                rawList = response.data.tasks;
-            } else if (response && Array.isArray(response.tasks)) {
-                rawList = response.tasks;
-            }
-            
-            globalTasks = rawList;
+            globalTasks = response.data;
 
             const myActiveTasks = [];
             const myPastTasks = [];
             const publicTasks = [];
 
             globalTasks.forEach(task => {
-                const taskAssigneeId = String(task.assigned_to || task.assignee_id || task.volunteer_id || (task.assignee && (task.assignee.user_id || task.assignee.id)) || '').trim();
-                const taskAssigneeEmail = String(task.assignee_email || (task.assignee && task.assignee.email) || '').toLowerCase().trim();
-
-                const isAssignedToMe = Boolean(
-                    (currentUserId && taskAssigneeId && taskAssigneeId === currentUserId) ||
-                    (currentUserEmail && taskAssigneeEmail && taskAssigneeEmail === currentUserEmail)
-                );
-
+                const isAssignedToMe = task.assigned_to === currentUserId;
                 const isPast = ['completed', 'cancelled'].includes(task.status);
-                const isPublic = Boolean(task.is_public === true || task.is_public === 1 || task.is_public === 'true' || task.is_public === '1');
-
                 if (isAssignedToMe) {
                     if (isPast) {
                         myPastTasks.push(task);
                     } else {
                         myActiveTasks.push(task);
                     }
-                } else if (isPublic || !taskAssigneeId) {
+                } else {
                     publicTasks.push(task);
                 }
             });
@@ -228,7 +164,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </div>
                 ${task.event_title ? `<div class="card-event"><i data-lucide="map-pin" style="width:12px;"></i> ${escapeHTML(task.event_title)}</div>` : ''}
                 <div class="card-footer">
-                    <span class="status-badge" style="background: ${style.bg}; color: ${style.color};">${style.label}</span>
+                    <span class="status-badge" style="background: ${style.bg}; color: ${style.color};">${escapeHTML(style.label)}</span>
                     ${formatDeadline(task.deadline, task.status)}
                 </div>
             `;
@@ -256,8 +192,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             // 2. Fetch fresh details in background to sync latest remarks/status
             try {
                 const response = await ApiClient.request(`/volunteer/tasks/${clickedId}`, 'GET');
-                const freshTask = response.data || response.task || response;
-                if (freshTask && (freshTask.task_id || freshTask.id)) {
+                const freshTask = response.data;
+                // Do not open it again if it was closed, or if somebody is already typing
+                const isOpen = document.getElementById('taskActionModal')?.classList.contains('active');
+                if (freshTask && (isOpen || !cachedTask) && !document.getElementById('volunteer-remarks-input')?.matches(':focus')) {
                     const idx = globalTasks.findIndex(t => String(t.task_id || t.id) === clickedId);
                     if (idx !== -1) globalTasks[idx] = freshTask;
                     openActionModal(freshTask);
@@ -271,18 +209,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function openActionModal(task) {
-        const taskAssigneeId = String(task.assigned_to || task.assignee_id || task.volunteer_id || (task.assignee && (task.assignee.user_id || task.assignee.id)) || '').trim();
-        const taskAssigneeEmail = String(task.assignee_email || (task.assignee && task.assignee.email) || '').toLowerCase().trim();
-
-        const isAssignedToMe = Boolean(
-            (currentUserId && taskAssigneeId && taskAssigneeId === currentUserId) ||
-            (currentUserEmail && taskAssigneeEmail && taskAssigneeEmail === currentUserEmail)
-        );
+        const isAssignedToMe = task.assigned_to === currentUserId;
 
         // Populate Header Data
         const style = STATUS_MAP[task.status] || { label: task.status || 'Active', color: '#64748B', bg: '#F1F5F9' };
         const modalStatus = document.getElementById('modal-task-status');
-        if (modalStatus) modalStatus.innerHTML = `<span class="status-badge" style="background: ${style.bg}; color: ${style.color}; margin-bottom: 8px;">${style.label}</span>`;
+        if (modalStatus) modalStatus.innerHTML = `<span class="status-badge" style="background: ${style.bg}; color: ${style.color}; margin-bottom: 8px;">${escapeHTML(style.label)}</span>`;
         
         const modalTitle = document.getElementById('modal-task-title');
         if (modalTitle) modalTitle.innerText = task.title || 'Untitled Task';
@@ -295,13 +227,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (modalDeadline) modalDeadline.innerHTML = formatDeadline(task.deadline, task.status);
         
         // Assignee Display
-        let assigneeText = '';
+        let assigneeText;
         if (isAssignedToMe) {
             assigneeText = 'You (Me)';
         } else if (task.assignee_first) {
             assigneeText = `${task.assignee_first} ${task.assignee_last || ''}`.trim();
-        } else if (task.assignee && (task.assignee.first_name || task.assignee.name)) {
-            assigneeText = task.assignee.first_name || task.assignee.name;
         } else {
             assigneeText = 'Community Member';
         }
@@ -317,14 +247,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         
         const modalDesc = document.getElementById('modal-task-desc');
-        if (modalDesc) modalDesc.innerHTML = linkify(escapeHTML(task.description));
+        if (modalDesc) modalDesc.innerHTML = linkify(task.description, 'No description provided.');
 
         // Render Interactive Area
         const interactArea = document.getElementById('modal-interaction-area');
         if (interactArea) {
             interactArea.innerHTML = ''; 
 
-            const currentTaskId = task.task_id || task.id;
+            const currentTaskId = escapeHTML(task.task_id);
+            // Also shown while the task is in progress: it may have come back for rework
+            const feedbackHtml = task.admin_remarks ? `
+                <div style="background: rgba(245, 158, 11, 0.05); padding: 16px; border-radius: 12px; border: 1px solid rgba(245, 158, 11, 0.2); margin-bottom: 12px;">
+                    <span style="font-size: 11px; font-weight: 800; color: #B45309; text-transform: uppercase; letter-spacing: 0.05em;">Admin Feedback</span>
+                    <p style="font-size: 14px; margin-top: 8px; color: var(--text-main); line-height: 1.5;">${linkify(task.admin_remarks)}</p>
+                </div>` : '';
 
             if (!isAssignedToMe) {
                 // Read-Only Public View
@@ -347,9 +283,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 } 
                 else if (task.status === 'in_progress') {
                     interactArea.innerHTML = `
+                        ${feedbackHtml}
                         <div class="interaction-box" style="padding: 16px; background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.2); border-radius: 12px;">
                             <h4 style="font-size: 14px; margin-bottom: 8px; font-weight: 700; color: #059669;">Submit Your Work</h4>
-                            <textarea id="volunteer-remarks-input" class="form-input" rows="3" placeholder="Describe the work you completed, add links to documents, or leave notes for the admin..." style="width: 100%; box-sizing: border-box; margin-bottom: 12px; padding: 10px; border-radius: 8px; border: 1px solid var(--border); font-family: inherit; font-size: 13px;"></textarea>
+                            <textarea id="volunteer-remarks-input" aria-label="Notes about your work" class="form-input" rows="3" placeholder="Describe the work you completed, add links to documents, or leave notes for the admin..." style="width: 100%; box-sizing: border-box; margin-bottom: 12px; padding: 10px; border-radius: 8px; border: 1px solid var(--border); font-family: inherit; font-size: 13px;">${escapeHTML(task.volunteer_remarks)}</textarea>
                             <button class="btn-submit action-btn" data-action="pending_verification" data-id="${currentTaskId}" style="width: 100%; padding: 10px; background: #10B981; color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer;">Mark for Review</button>
                         </div>
                     `;
@@ -360,18 +297,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                         remarksHtml += `
                             <div style="background: var(--bg-surface); padding: 16px; border-radius: 12px; border: 1px solid var(--border-light); margin-bottom: 12px;">
                                 <span style="font-size: 11px; font-weight: 800; color: var(--accent-primary); text-transform: uppercase; letter-spacing: 0.05em;">Your Submitted Notes</span>
-                                <p style="font-size: 14px; margin-top: 8px; color: var(--text-main); line-height: 1.5;">${escapeHTML(task.volunteer_remarks)}</p>
+                                <p style="font-size: 14px; margin-top: 8px; color: var(--text-main); line-height: 1.5;">${linkify(task.volunteer_remarks)}</p>
                             </div>
                         `;
                     }
-                    if (task.admin_remarks) {
-                        remarksHtml += `
-                            <div style="background: rgba(245, 158, 11, 0.05); padding: 16px; border-radius: 12px; border: 1px solid rgba(245, 158, 11, 0.2);">
-                                <span style="font-size: 11px; font-weight: 800; color: #D97706; text-transform: uppercase; letter-spacing: 0.05em;">Admin Feedback</span>
-                                <p style="font-size: 14px; margin-top: 8px; color: var(--text-main); line-height: 1.5;">${escapeHTML(task.admin_remarks)}</p>
-                            </div>
-                        `;
-                    }
+                    remarksHtml += feedbackHtml;
                     if (remarksHtml === '') {
                         remarksHtml = `<div style="text-align: center; padding: 20px; background: var(--bg-surface); border-radius: 12px; border: 1px solid var(--border);"><span style="font-size: 13px; color: var(--text-muted); font-style: italic;">No remarks were left for this task.</span></div>`;
                     }
@@ -418,7 +348,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 });
                 
                 showToast("Task updated successfully!", true);
-                closeTaskModal();
+                window.closeTaskModal();
                 await loadTasks(); 
             } catch (error) {
                 btn.disabled = false;
@@ -428,31 +358,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    // 10. Toast Notification Helper
-    function showToast(message, isSuccess) {
-        let toast = document.querySelector('.notification-toast');
-        if (!toast) {
-            toast = document.createElement('div');
-            toast.className = 'notification-toast';
-            document.body.appendChild(toast);
-        }
-        
-        const iconColor = isSuccess ? '#10B981' : '#EF4444';
-        const iconSvg = isSuccess 
-            ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${iconColor}" stroke-width="2"><path d="M20 6L9 17l-5-5"></path></svg>`
-            : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${iconColor}" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>`;
-
-        toast.innerHTML = `${iconSvg} <span style="font-weight: 600;">${escapeHTML(message)}</span>`;
-        toast.classList.add('show');
-        
-        clearTimeout(toast.timer);
-        toast.timer = setTimeout(() => toast.classList.remove('show'), 3000);
-    }
+    const { showToast } = VolunteerUI;
 
     // Close modal on Escape
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-            closeTaskModal();
+            window.closeTaskModal();
         }
     });
 

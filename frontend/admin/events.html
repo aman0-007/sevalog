@@ -3,27 +3,28 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Manage Events | SevaLog</title>
     <link rel="stylesheet" href="layout.css">
     <link rel="stylesheet" href="events.css">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
         rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@1.96.0/dist/umd/lucide.min.js" integrity="sha384-pCpzBAhbUvzob+JhWwO2IDuVvjbxosYZPe/7lSsOKZkaFA1ZrCfu4oSgZrj69AXt" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script>
         if (localStorage.getItem('theme') === 'dark' || (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
             document.documentElement.setAttribute('data-theme', 'dark');
         }
     </script>
-        <!-- PWA Manifest -->
+        <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+    <!-- PWA Manifest -->
         <link rel="manifest" href="../../manifest.json">
 
         <!-- iOS Support -->
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
         <meta name="apple-mobile-web-app-title" content="SevaLog">
-        <link rel="apple-touch-icon" href="/assets/icons/icon-192x192.png">
+        <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
 
         <!-- Theme Color for Browser Chrome -->
         <meta name="theme-color" content="#3B82F6">
@@ -61,7 +62,7 @@
                 <div class="events-toolbar-matrix">
                     <div class="events-search-wrapper">
                         <i data-lucide="search" class="events-search-icon"></i>
-                        <input type="text" id="filter-search" class="events-search-input"
+                        <input type="text" id="filter-search" aria-label="Search events" class="events-search-input"
                             placeholder="Search events by title..." oninput="debounceLoadEvents()" autocomplete="off">
                         <button type="button" class="events-search-clear" id="filter-search-clear" onclick="clearEventSearch()" style="display: none;" title="Clear search" aria-label="Clear search">
                             <i data-lucide="x" style="width: 14px; height: 14px;"></i>
@@ -121,6 +122,7 @@
                         </tbody>
                     </table>
                 </div>
+                <nav class="pager" id="events-pager" aria-label="Event pages"></nav>
             </div>
         </main>
     </div>
@@ -130,7 +132,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h2 id="eventModalTitle">Create New Event</h2>
-                <button class="icon-btn" onclick="closeModal()"><i data-lucide="x"></i></button>
+                <button type="button" class="icon-btn" onclick="closeModal()" aria-label="Close"><i data-lucide="x"></i></button>
             </div>
 
             <form id="createEventForm">
@@ -139,13 +141,13 @@
                 <div class="form-grid">
                     <!-- 1. Basic Info -->
                     <div class="form-group full">
-                        <label class="form-label">Event Title <span style="color:red">*</span></label>
+                        <label class="form-label" for="ev-title">Event Title <span style="color:red">*</span></label>
                         <input type="text" id="ev-title" class="form-input" required maxlength="200"
                             placeholder="e.g. Sunday Food Drive">
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label">Category</label>
+                        <label class="form-label" for="ev-category">Category</label>
                         <select id="ev-category" class="form-input">
                             <option value="Teaching & Mentorship">Teaching & Mentorship</option>
                             <option value="Tech & Development">Tech & Development</option>
@@ -159,71 +161,71 @@
 
                     <!-- 2. Date & Time -->
                     <div class="form-group">
-                        <label class="form-label">Event Date <span style="color:red">*</span></label>
+                        <label class="form-label" for="ev-date">Event Date <span style="color:red">*</span></label>
                         <!-- min constraint set via JS to prevent past dates -->
                         <input type="date" id="ev-date" class="form-input" required
-                            onfocus="this.min=new Date().toISOString().split('T')[0]">
+                            onfocus="this.min=Utils.toDateInput(new Date())">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Start Time <span style="color:red">*</span></label>
+                        <label class="form-label" for="ev-start">Start Time <span style="color:red">*</span></label>
                         <input type="time" id="ev-start" class="form-input" required onclick="this.showPicker()">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">End Time <span style="color:red">*</span></label>
+                        <label class="form-label" for="ev-end">End Time <span style="color:red">*</span></label>
                         <input type="time" id="ev-end" class="form-input" required onclick="this.showPicker()">
                     </div>
 
                     <!-- 3. Location -->
                     <div class="form-group">
-                        <label class="form-label">Location Name <span style="color:red">*</span></label>
+                        <label class="form-label" for="ev-location-name">Location Name <span style="color:red">*</span></label>
                         <input type="text" id="ev-location-name" class="form-input" required maxlength="150"
                             placeholder="e.g. Central Station">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Google Maps Link</label>
+                        <label class="form-label" for="ev-maps-link">Google Maps Link</label>
                         <input type="url" id="ev-maps-link" class="form-input" maxlength="255"
                             placeholder="https://maps.google.com/...">
                     </div>
                     <div class="form-group full">
-                        <label class="form-label">Full Location Address <span style="color:red">*</span></label>
+                        <label class="form-label" for="ev-location-address">Full Location Address <span style="color:red">*</span></label>
                         <input type="text" id="ev-location-address" class="form-input" required
                             placeholder="e.g. 123 Main St, Mumbai">
                     </div>
 
                     <!-- 4. Volunteers & Registration -->
                     <div class="form-group">
-                        <label class="form-label">Volunteers Needed <span style="color:red">*</span></label>
+                        <label class="form-label" for="ev-vol-needed">Volunteers Needed <span style="color:red">*</span></label>
                         <input type="number" id="ev-vol-needed" class="form-input" required min="1"
                             placeholder="e.g. 10">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Min Volunteers (Go/No-Go)</label>
+                        <label class="form-label" for="ev-min-vol">Min Volunteers (Go/No-Go)</label>
                         <input type="number" id="ev-min-vol" class="form-input" min="1" value="1">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Max Volunteers (Capacity)</label>
+                        <label class="form-label" for="ev-max-volunteers">Max Volunteers (Capacity)</label>
                         <input type="number" id="ev-max-volunteers" class="form-input" min="1"
                             placeholder="Leave blank if no limit">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Registration Deadline</label>
+                        <label class="form-label" for="ev-deadline">Registration Deadline</label>
                         <input type="datetime-local" id="ev-deadline" class="form-input"
-                            onfocus="this.min=new Date().toISOString().slice(0, 16)">
+                            onfocus="this.min=Utils.toIndianInput(new Date())">
                     </div>
 
                     <!-- 5. Contact & Description -->
                     <div class="form-group">
-                        <label class="form-label">Contact Person Name</label>
+                        <label class="form-label" for="ev-contact-name">Contact Person Name</label>
                         <input type="text" id="ev-contact-name" class="form-input" maxlength="100"
                             placeholder="Coordinator Name">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Contact Phone</label>
+                        <label class="form-label" for="ev-contact-phone">Contact Phone</label>
                         <input type="tel" id="ev-contact-phone" class="form-input" maxlength="20"
                             placeholder="+91 XXXXX XXXXX">
                     </div>
                     <div class="form-group full">
-                        <label class="form-label">Description</label>
+                        <label class="form-label" for="ev-desc">Description</label>
                         <textarea id="ev-desc" class="form-input" rows="3"
                             placeholder="What will volunteers be doing?"></textarea>
                     </div>
@@ -376,7 +378,7 @@
             
             <div class="modal-header" style="justify-content: center; position: relative; margin-bottom: 16px;">
                 <h2 id="qr-event-title" style="color: #0F172A; font-size: 18px; margin: 0;">Event Title</h2>
-                <button class="icon-btn" onclick="closeQRModal()"
+                <button type="button" class="icon-btn" onclick="closeQRModal()" aria-label="Close QR code"
                     style="position: absolute; right: 0; color: #64748B;"><i data-lucide="x"></i></button>
             </div>
 
@@ -418,7 +420,7 @@
         <div class="modal-content" style="max-width: 480px;">
             <div class="modal-header">
                 <h2 style="font-size: 18px; font-weight: 700; color: var(--text-main); margin: 0;">Update Volunteer Attendance</h2>
-                <button class="icon-btn" onclick="closeAttendanceModal()"><i data-lucide="x"></i></button>
+                <button type="button" class="icon-btn" onclick="closeAttendanceModal()" aria-label="Close"><i data-lucide="x"></i></button>
             </div>
             <form id="editAttendanceForm" onsubmit="saveVolunteerAttendance(event)">
                 <div class="modal-body">
@@ -435,7 +437,7 @@
 
                     <!-- Status field -->
                     <div class="form-group" style="margin-bottom: 16px;">
-                        <label class="form-label" style="font-weight: 600; font-size: 13px; margin-bottom: 6px; display: block;">
+                        <label class="form-label" style="font-weight: 600; font-size: 13px; margin-bottom: 6px; display: block;" for="att-status">
                             Attendance Status <span style="color:red">*</span>
                         </label>
                         <select id="att-status" class="form-input" required style="width: 100%; font-size: 13px;">
@@ -450,7 +452,7 @@
                     <!-- Check-in Time field -->
                     <div class="form-group" style="margin-bottom: 16px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                            <label class="form-label" style="font-weight: 600; font-size: 13px; margin: 0;">Check-In Timestamp</label>
+                            <label class="form-label" style="font-weight: 600; font-size: 13px; margin: 0;" for="att-checkin-time">Check-In Timestamp</label>
                             <div style="display: flex; gap: 6px;">
                                 <button type="button" class="btn-secondary" style="padding: 2px 8px; font-size: 11px;" onclick="setAttendanceCheckInNow()">Set to Now</button>
                                 <button type="button" class="btn-secondary" style="padding: 2px 8px; font-size: 11px;" onclick="clearAttendanceCheckIn()">Clear</button>
@@ -462,7 +464,7 @@
                     <!-- Check-out Time field -->
                     <div class="form-group" style="margin-bottom: 16px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                            <label class="form-label" style="font-weight: 600; font-size: 13px; margin: 0;">Check-Out Timestamp</label>
+                            <label class="form-label" style="font-weight: 600; font-size: 13px; margin: 0;" for="att-checkout-time">Check-Out Timestamp</label>
                             <div style="display: flex; gap: 6px;">
                                 <button type="button" class="btn-secondary" style="padding: 2px 8px; font-size: 11px;" onclick="setAttendanceCheckOutNow()">Set to Now</button>
                                 <button type="button" class="btn-secondary" style="padding: 2px 8px; font-size: 11px;" onclick="clearAttendanceCheckOut()">Clear</button>
@@ -475,6 +477,11 @@
                     <div id="att-hours-preview" style="background: rgba(37, 99, 235, 0.05); border: 1px dashed rgba(37, 99, 235, 0.3); border-radius: 8px; padding: 10px 14px; margin-bottom: 20px; font-size: 12.5px; color: var(--accent-primary); display: flex; align-items: center; justify-content: space-between;">
                         <span>Calculated Service Hours:</span>
                         <strong id="att-hours-value" style="font-size: 13px;">0.00 hrs</strong>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="att-remarks">Remarks</label>
+                        <input type="text" id="att-remarks" class="form-input" maxlength="500" placeholder="Optional note about this record">
                     </div>
                 </div>
 
@@ -603,12 +610,13 @@
         </div>
     </div>
 
+    <script src="../../js/config.js"></script>
+    <script src="../../js/utils.js"></script>
     <script src="../../js/api.js"></script>
     <script src="../../js/auth.js"></script>
     <script src="main.js"></script>
     <script src="../../js/admin/events.js"></script>
     <script src="../../js/pwa.js"></script>
-    <script src="../../js/protect.js"></script>
 </body>
 
 </html>

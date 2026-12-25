@@ -1,149 +1,116 @@
-// ==========================================
-// API.JS (Optimized Fetch Core)
-// ==========================================
-const BASE_URL = 'https://sai9.tech/api';
+// Session storage and the only place that talks to the API.
+const BASE_URL = (window.SEVALOG_CONFIG?.apiBaseUrl || 'https://sai9.tech/api').replace(/\/+$/, '');
 
 const ApiClient = {
-    _tokenCache: null, // Memory cache for faster access
+    baseUrl: BASE_URL,
 
-    getToken: () => {
-        if (!ApiClient._tokenCache) {
-            ApiClient._tokenCache = localStorage.getItem('samithi_token');
+    getToken: () => localStorage.getItem('samithi_token'),
+
+    getUser: () => {
+        try {
+            return JSON.parse(localStorage.getItem('samithi_user') || 'null');
+        } catch {
+            return null;
         }
-        return ApiClient._tokenCache;
     },
 
     setSession: (token, user) => {
-        if (user) {
-            if (!user.firstName && user.first_name) user.firstName = user.first_name;
-            if (!user.lastName && user.last_name) user.lastName = user.last_name;
-        }
         localStorage.setItem('samithi_token', token);
         localStorage.setItem('samithi_user', JSON.stringify(user));
-        ApiClient._tokenCache = token;
     },
 
-    clearSession: (redirectUrl = null) => {
+    // A password change replaces the token and ends every other session.
+    setToken: (token) => localStorage.setItem('samithi_token', token),
+
+    dropSession: () => {
         localStorage.removeItem('samithi_token');
         localStorage.removeItem('samithi_user');
-        ApiClient._tokenCache = null;
-        if (redirectUrl) {
-            window.location.href = redirectUrl;
-        } else {
-            const isVolunteer = window.location.pathname.includes('/volunteer/');
-            const isAdmin = window.location.pathname.includes('/admin/');
-            const prefix = (isVolunteer || isAdmin) ? '../../' : (window.location.pathname.includes('/frontend/') ? '../' : '');
-            window.location.href = prefix + 'index.html';
-        }
     },
 
-    validateSession: async () => {
-        const token = ApiClient.getToken();
-        if (!token) return null;
+    // /frontend/ page prefix, also for the short URLs that server.js offers (/login, /admin.html).
+    isProtectedPage: () => /\/(admin|volunteer)\//.test(window.location.pathname) && !/\/login(\.html)?$/.test(window.location.pathname),
 
+    // Log out.
+    clearSession: (redirectUrl = '/index.html') => {
+        ApiClient.dropSession();
+        window.location.href = redirectUrl;
+    },
+
+    // The session ended by itself: ask to sign in again and come back here.
+    // Public pages just continue signed out.
+    expireSession: () => {
+        ApiClient.dropSession();
+        if (ApiClient.isProtectedPage()) ApiClient.goToLogin();
+    },
+
+    goToLogin: () => {
+        const { pathname, search } = window.location;
+        window.location.replace(`/frontend/login.html?redirect=${encodeURIComponent(pathname + search)}`);
+    },
+
+    homePage: (role) => (role === 'admin' ? '/frontend/admin/admin.html' : '/frontend/volunteer/dashboard.html'),
+
+    // Where to go after signing in. Only pages of this site that fit the role.
+    landingPage: (role, redirect) => {
+        const home = ApiClient.homePage(role);
+        if (!redirect) return home;
         try {
-            // First attempt to call /auth/me with Bearer token
-            const headers = { 
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            };
-            const res = await fetch(`${BASE_URL}/auth/me`, { method: 'GET', headers });
-
-            if (res.ok) {
-                const data = await res.json();
-                const freshUser = data.data || data.user || data;
-                if (freshUser && (freshUser.id || freshUser.user_id || freshUser.email)) {
-                    // Standardize firstName / lastName
-                    if (!freshUser.firstName && freshUser.first_name) freshUser.firstName = freshUser.first_name;
-                    if (!freshUser.lastName && freshUser.last_name) freshUser.lastName = freshUser.last_name;
-
-                    const existing = JSON.parse(localStorage.getItem('samithi_user') || '{}');
-                    const merged = { ...existing, ...freshUser };
-                    localStorage.setItem('samithi_user', JSON.stringify(merged));
-                    return merged;
-                }
-            } else if (res.status === 401) {
-                console.warn("[Auth] Session expired or invalid (401). Clearing session.");
-                ApiClient.clearSession();
-                return null;
-            } else if (res.status === 404) {
-                // If backend does not have /auth/me route yet, fall back to /volunteer/profile or /admin/dashboard-stats
-                const existing = JSON.parse(localStorage.getItem('samithi_user') || '{}');
-                if (existing.role === 'volunteer') {
-                    try {
-                        const profRes = await ApiClient.request('/volunteer/profile', 'GET');
-                        if (profRes && profRes.data) {
-                            const p = profRes.data;
-                            const merged = {
-                                ...existing,
-                                firstName: p.first_name || existing.firstName,
-                                lastName: p.last_name || existing.lastName,
-                                email: p.email || existing.email,
-                                total_hours: p.total_hours !== undefined ? p.total_hours : existing.total_hours
-                            };
-                            localStorage.setItem('samithi_user', JSON.stringify(merged));
-                            return merged;
-                        }
-                    } catch (e) {
-                        if (e.message && e.message.includes('401')) {
-                            ApiClient.clearSession();
-                            return null;
-                        }
-                    }
-                }
-            }
-            return JSON.parse(localStorage.getItem('samithi_user') || 'null');
-        } catch (err) {
-            console.warn("[Auth] Session validation failed:", err.message);
-            return JSON.parse(localStorage.getItem('samithi_user') || 'null');
-        }
+            const url = new URL(redirect, `${window.location.origin}/frontend/login.html`);
+            const area = role === 'admin' ? '/frontend/admin/' : '/frontend/volunteer/';
+            if (url.origin === window.location.origin && url.pathname.startsWith(area)) return url.pathname + url.search;
+        } catch { /* not a URL */ }
+        return home;
     },
 
-    throwTo404: () => {
-        window.location.href = '../404.html'; 
+    // Refresh the stored user. Returns the stored one when the API is unreachable.
+    validateSession: async () => {
+        if (!ApiClient.getToken()) return null;
+        try {
+            const { data } = await ApiClient.request('/auth/me');
+            const user = { ...ApiClient.getUser(), ...data };
+            localStorage.setItem('samithi_user', JSON.stringify(user));
+            return user;
+        } catch {
+            return ApiClient.getToken() ? ApiClient.getUser() : null;
+        }
     },
 
     request: async (endpoint, method = 'GET', body = null, timeoutMs = 15000) => {
-        const headers = { 'Content-Type': 'application/json' };
+        const headers = {};
         const token = ApiClient.getToken();
-        
-        if (token) headers['Authorization'] = `Bearer ${token}`;
+        if (token) headers.Authorization = `Bearer ${token}`;
+        if (body) headers['Content-Type'] = 'application/json';
 
-        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const timeoutId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
-
-        const config = { method, headers, signal: controller?.signal };
-        if (body) config.body = JSON.stringify(body);
-
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {
-            const response = await fetch(`${BASE_URL}${endpoint}`, config);
-            if (timeoutId) clearTimeout(timeoutId);
-
-            let data;
+            const response = await fetch(BASE_URL + endpoint, {
+                method, headers, signal: controller.signal, body: body ? JSON.stringify(body) : undefined,
+            });
             const text = await response.text();
+            let data = {};
             try {
                 data = text ? JSON.parse(text) : {};
-            } catch (_) {
-                data = { message: text || `HTTP ${response.status} ${response.statusText}` };
-            }
+            } catch { /* a proxy error page, for example */ }
 
             if (!response.ok) {
-                // Handle unauthorized access (Session Expiry) gracefully
-                if (response.status === 401 && !endpoint.includes('/auth/login') && !endpoint.startsWith('/public/')) {
-                    ApiClient.clearSession();
+                // Other 401s, such as a wrong password at login, do not end the session.
+                if (response.status === 401 && String(data.code || '').startsWith('TOKEN_') && token === ApiClient.getToken()) {
+                    ApiClient.expireSession();
                 }
-                // Fallback to error or message depending on backend structure
-                throw new Error(data.message || data.error || 'API Request Failed');
+                const error = new Error(data.message || `The server could not handle this request (${response.status}).`);
+                error.status = response.status;
+                error.code = data.code;
+                error.errors = data.errors;
+                throw error;
             }
-
             return data;
         } catch (error) {
-            if (timeoutId) clearTimeout(timeoutId);
-            if (error.name === 'AbortError') {
-                throw new Error(`Request to ${endpoint} timed out. Please check your network connection.`);
-            }
-            console.error(`[API Error] ${method} ${endpoint}:`, error.message);
-            throw error; 
+            if (error.name === 'AbortError') throw new Error('The server took too long to answer. Check your connection and try again.', { cause: error });
+            if (error instanceof TypeError) throw new Error('Could not reach the server. Check your connection and try again.', { cause: error });
+            throw error;
+        } finally {
+            clearTimeout(timer);
         }
-    }
+    },
 };
