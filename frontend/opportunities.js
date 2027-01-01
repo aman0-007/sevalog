@@ -236,24 +236,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Real photos replace the sample pictures as soon as an admin has posted some
-    async function loadGallery() {
-        const gallery = document.querySelector('.masonry-gallery');
-        if (!gallery) return;
-        try {
-            const { data } = await ApiClient.request('/public/gallery?limit=12');
-            if (data.length === 0) return;
-            gallery.innerHTML = data.map((post, i) => `
-                <figure class="gallery-item${i === 0 ? ' large' : ''}" style="margin: 0;">
-                    <img src="${escapeHTML(ApiClient.baseUrl + post.image_path)}" alt="${escapeHTML(post.title)}" title="${escapeHTML(post.description || post.title)}" loading="lazy">
-                </figure>`).join('');
-        } catch (err) {
-            console.warn('Gallery not loaded:', err.message);
-        }
-    }
-
     // Initialize Hub
     loadList('upcoming', upcomingGrid, renderUpcoming);
     loadList('past', pastGrid, renderPast);
-    loadGallery();
 });

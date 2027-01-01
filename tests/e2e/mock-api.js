@@ -40,7 +40,6 @@ const page = (rows) => ({ data: rows, pagination: { totalRecords: rows.length, p
 const ANSWERS = [
     ['GET /public/impact-stats', () => ({ data: stats })],
     ['GET /public/latest-event', () => ({ data: event(1) })],
-    ['GET /public/gallery', () => page([{ post_id: ID(5), title: XSS, category: XSS, description: XSS, people_reached: 5, image_path: '/public/gallery/x/image' }])],
     ['GET /public/verify-certificate/revoked', () => ({ status: 410, code: 'CERTIFICATE_REVOKED', message: 'This certificate was revoked.' })],
     ['GET /public/verify-certificate/', () => ({ data: { certificate_id: ID(4), volunteer_name: XSS, event: XSS, certificate_type: 'event', hours: '3.00', description: certificate.description, issued_at: certificate.issued_at } })],
     ['GET /public/events/', () => ({ data: event(1) })],
