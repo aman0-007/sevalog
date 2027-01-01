@@ -23,7 +23,7 @@
 .tiles .value { order: 1; font-size: 42px; font-weight: 700; line-height: 1.1; letter-spacing: -.03em; }
 .tiles .detail { order: 3; color: var(--soft); font-size: 15px; line-height: 1.35; margin-top: 4px; }
 .tiles .hero { grid-column: span 2; background: var(--sky); padding: 24px 26px; }
-.tiles .hero .value { font-size: clamp(52px, 7vw, 84px); line-height: 1; }
+.tiles .hero .value { font-size: clamp(52px, 7vw, 84px); line-height: 1.15; }
 .tiles :is(.hero, .mint, .sky, .pink, .yellow) .detail { color: var(--ink); }
 .tiles .mint { background: var(--mint); }
 .tiles .sky { background: var(--sky); }
