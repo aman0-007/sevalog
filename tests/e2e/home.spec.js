@@ -74,3 +74,12 @@ test('the home page leads to the app, and no longer to a login', async ({ page }
     await page.goto('/frontend/volunteer/dashboard.html');
     await expect(page.locator('#join')).toBeInViewport();
 });
+
+// GitHub sends this address to the newest release, so the link never has to change.
+test('every footer has the newest app', async ({ page }) => {
+    for (const path of ['/', '/about', '/impact', '/opportunities', '/verify']) {
+        await page.goto(path);
+        await expect(page.locator('footer').getByRole('link', { name: /^Download .*Android/ }), path)
+            .toHaveAttribute('href', 'https://github.com/aman0-007/sevalog_android/releases/latest/download/SevaLog.apk');
+    }
+});
