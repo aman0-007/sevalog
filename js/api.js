@@ -1,8 +1,9 @@
-// The only place that talks to the API. The website has no login: members and admins use the app.
+// The only place that talks to the API. Only the numbers for organisers (/admin) need a login; the session is a
+// cookie that scripts cannot read.
 const BASE_URL = (window.SEVALOG_CONFIG?.apiBaseUrl || 'https://sai9.tech/api').replace(/\/+$/, '');
 
 const ApiClient = {
-    request: async (endpoint, method = 'GET', body = null, timeoutMs = 15000) => {
+    request: async (endpoint, method = 'GET', body = null, { timeoutMs = 15000, withSession = false } = {}) => {
         const headers = body ? { 'Content-Type': 'application/json' } : {};
 
         const controller = new AbortController();
@@ -10,6 +11,7 @@ const ApiClient = {
         try {
             const response = await fetch(BASE_URL + endpoint, {
                 method, headers, signal: controller.signal, body: body ? JSON.stringify(body) : undefined,
+                credentials: withSession ? 'include' : 'same-origin',
             });
             const text = await response.text();
             let data = {};

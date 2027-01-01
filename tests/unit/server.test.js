@@ -8,6 +8,7 @@ test('all kinds of page addresses lead to the right file', () => {
         '/': 'index.html',
         '/index.html': 'index.html',
         '/about': 'frontend/about.html',
+        '/admin': 'frontend/admin.html',
         '/verify': 'frontend/verify.html',
         '/verify/0f8fad5b-d9cb-469f-a165-70867728950e': 'frontend/verify.html',
         '/reset-password/user-1/abc.def.ghi': 'frontend/reset-password.html',
@@ -65,6 +66,8 @@ test('the running server', async (t) => {
             assert.equal(res.headers.location, '/#join');
         }
         assert.equal((await get(port, '/administrators')).status, 404);
+        assert.equal((await get(port, '/admin')).status, 200, 'the numbers for organisers');
+        assert.equal((await get(port, '/admin/')).headers.location, '/admin');
     });
     await t.test('answers health checks and refuses other methods', async () => {
         assert.equal((await get(port, '/healthz')).status, 200);

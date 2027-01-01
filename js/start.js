@@ -26,6 +26,11 @@
         return;
     }
 
+    if (/^\/admin\/?$/.test(path)) {
+        window.location.replace('/frontend/admin.html');
+        return;
+    }
+
     if (path.includes('/verify')) {
         window.location.replace('/frontend/verify.html' + (window.location.search || ''));
         return;

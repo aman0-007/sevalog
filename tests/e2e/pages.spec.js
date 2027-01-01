@@ -2,7 +2,7 @@
 const { test, expect } = require('@playwright/test');
 const { mockApi } = require('./mock-api');
 
-const PAGES = ['index', 'offline', ...['about', 'opportunities', 'impact', 'reset-password', 'verify', 'verify-email', 'privacy', '404'].map((p) => `frontend/${p}`)];
+const PAGES = ['index', 'offline', ...['about', 'opportunities', 'impact', 'reset-password', 'verify', 'verify-email', 'privacy', 'admin', '404'].map((p) => `frontend/${p}`)];
 
 for (const name of PAGES) {
     test(name, async ({ page }) => {

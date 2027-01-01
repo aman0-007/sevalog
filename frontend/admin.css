@@ -1,0 +1,91 @@
+/* The numbers for organisers. Calm on purpose: one colour for all charts, so that only the lengths speak. */
+[hidden] { display: none !important; }
+.account input[type=email] { width: 100%; height: 56px; padding: 0 16px; margin-bottom: 10px; border: 2px solid transparent; border-radius: 12px; background: var(--mist); color: inherit; font: inherit; }
+
+.numbers { --chart: #3d5afe; --soft: #5c5e57; --line: #dcddd6; max-width: 1240px; margin: 0 auto; padding: 24px clamp(18px, 4vw, 40px) 80px; font-size: 17px; }
+.numbers-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 36px; }
+.numbers-top div { display: flex; gap: 10px; }
+.numbers .button { min-height: 46px; padding: 0 20px; font-size: 17px; }
+.numbers .button:disabled { opacity: .6; }
+.numbers h1 { font-size: clamp(38px, 5vw, 56px); line-height: 1.05; }
+.numbers h2 { font-size: 30px; }
+.numbers h3 { font-size: 21px; margin-bottom: 16px; }
+.numbers section { margin-top: 56px; }
+.numbers section > h2 { margin-bottom: 18px; }
+.numbers.busy section, .numbers.busy .tiles { opacity: .5; }
+.soft { color: var(--soft, #5c5e57); }
+.note { margin-top: 44px; max-width: 46em; font-size: 16px; }
+
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 26px 0 0; }
+.tiles div { display: flex; flex-direction: column; background: var(--mist); border-radius: 18px; padding: 20px 22px; }
+.tiles dt { order: 2; font-weight: 600; line-height: 1.25; }
+.tiles dd { margin: 0; }
+.tiles .value { order: 1; font-size: 42px; font-weight: 700; line-height: 1.1; letter-spacing: -.03em; }
+.tiles .detail { order: 3; color: var(--soft); font-size: 15px; line-height: 1.35; margin-top: 4px; }
+.tiles .hero { grid-column: span 2; background: var(--sky); padding: 24px 26px; }
+.tiles .hero .value { font-size: clamp(52px, 7vw, 84px); line-height: 1; }
+.tiles .hero .detail { color: var(--ink); }
+.small-tiles { margin: 0 0 14px; }
+.small-tiles .value { font-size: 32px; }
+
+.section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-bottom: 18px; }
+.switch { display: flex; flex-wrap: wrap; gap: 8px; }
+.switch button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--mist); color: inherit; font: inherit; font-size: 16px; font-weight: 600; line-height: 1; cursor: pointer; }
+.switch button[aria-pressed=true] { background: var(--ink); color: #fff; }
+
+.card { border: 1px solid var(--line); border-radius: 18px; padding: 22px; min-width: 0; }
+.grid { columns: 2; column-gap: 14px; margin-bottom: -14px; }
+.grid .card { break-inside: avoid; margin-bottom: 14px; }
+
+/* One bar for each group */
+.bars { display: grid; gap: 13px; }
+.bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 14px; font-size: 16px; line-height: 1.3; }
+.bars .name { overflow-wrap: anywhere; }
+.bars .amount { font-weight: 600; font-variant-numeric: tabular-nums; }
+.bars .amount span { font-weight: 400; color: var(--soft); }
+.bars .track { grid-column: 1 / -1; height: 10px; }
+.bars .bar { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--chart); transition: width .4s ease; }
+.bars .bar.none { min-width: 0; }
+
+/* One column for each month */
+.columns { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; }
+.columns .scale { position: relative; width: max-content; min-width: 2ch; height: 240px; font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.columns .scale span { display: block; height: 0; line-height: 0; text-align: right; position: absolute; right: 0; }
+.columns .scale .widest { position: static; visibility: hidden; }
+.columns .plot { position: relative; height: 240px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.columns .line { position: absolute; left: 0; right: 0; height: 1px; background: var(--line); pointer-events: none; }
+.columns .month { position: relative; display: flex; align-items: flex-end; justify-content: center; padding: 0 1px; }
+.columns .month i { display: block; width: min(24px, 100%); border-radius: 4px 4px 0 0; background: var(--chart); transition: height .4s ease; }
+.columns .month:hover i, .columns .month:focus-visible i { background: var(--ink); }
+.columns .month b { position: absolute; left: 50%; transform: translate(-50%, -4px); font-size: 14px; font-weight: 600; line-height: 1; }
+.columns .names { grid-column: 2; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); margin-top: 8px; text-align: center; font-size: 14px; color: var(--soft); }
+.columns .empty { position: absolute; inset: 90px 0 auto; text-align: center; color: var(--soft); }
+
+.numbers details { margin-top: 18px; }
+.numbers summary { min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.scroll { overflow-x: auto; }
+.numbers table { border-collapse: collapse; width: 100%; font-size: 16px; }
+.numbers th, .numbers td { padding: 9px 14px 9px 0; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+.numbers th { font-weight: 600; }
+.numbers :is(th, td):first-child { text-align: left; }
+
+.tip { position: absolute; z-index: 5; padding: 9px 13px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 15px; line-height: 1.35; pointer-events: none; white-space: nowrap; }
+.tip strong { display: block; font-size: 17px; }
+
+@media (max-width: 900px) {
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid { columns: 1; }
+}
+@media (max-width: 560px) {
+    .tiles { gap: 10px; }
+    .tiles div { padding: 16px; }
+    .tiles .value { font-size: 32px; }
+    .card { padding: 18px 16px; }
+    .columns .names span:nth-child(even) { visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .bars .bar, .columns .month i { transition: none; }
+}
+@media (forced-colors: active) {
+    .bars .bar, .columns .month i { background: CanvasText; forced-color-adjust: none; }
+}

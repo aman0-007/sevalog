@@ -1,6 +1,6 @@
 # Humbloo website
 
-Pages for visitors. Registration, login and everything after it are in the [app](https://github.com/aman0-007/sevalog_android). Plain HTML, CSS and JavaScript, served by a small Express
+Pages for visitors. Registration, login and everything after it are in the [app](https://github.com/aman0-007/sevalog_android), except for one page: organisers log in at `/admin` to see all numbers. Plain HTML, CSS and JavaScript, served by a small Express
 server. The data comes from the API in the `sevalog_backend` repository.
 
 ## Start
@@ -33,7 +33,7 @@ On a static host without `server.js`, change the address in `js/config.js`.
 server.js            starts the server
 server/app.js        which files are public, short URLs, security headers
 index.html, sw.js    start page and offline support
-frontend/            the other pages. reset-password and verify-email are opened from emails
+frontend/            the other pages. reset-password and verify-email are opened from emails, admin has the numbers for organisers
 js/config.js         API address
 js/utils.js          escaping, dates, certificate texts
 js/ui.js             messages in place of the browser's own

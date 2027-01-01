@@ -8,6 +8,7 @@ const ROOT = path.join(__dirname, '..');
 const PUBLIC_FILES = new Set(['index.html', 'offline.html', 'manifest.json', 'sw.js']);
 const PUBLIC_FOLDERS = ['assets', 'frontend', 'js'];
 // The login, the member pages and the admin pages moved to the app. Old bookmarks lead to it.
+// Only the numbers for organisers are here: /admin
 const MOVED_TO_APP = /^\/(?:frontend\/)?(?:login|join-us|forgot-password|(?:admin|volunteer)(?:\/.*)?)(?:\.html)?$/;
 const ASSET = /\.(css|js|png|jpe?g|svg|ico|json|woff2?|map)$/i;
 // Pages that carry an id or token in the path, e.g. /reset-password/:userId/:token
@@ -92,6 +93,7 @@ function createApp({ apiBaseUrl = '' } = {}) {
 
     app.use((req, res, next) => {
         if (req.method !== 'GET' && req.method !== 'HEAD') return res.status(405).set('Allow', 'GET, HEAD').send('Method Not Allowed');
+        if (req.path === '/admin/') return res.redirect(302, '/admin');
         const file = resolve(req.path);
         if (!file) return MOVED_TO_APP.test(req.path) ? res.redirect(302, '/#join') : next();
         // "no-cache" still allows storing, but checks for a new version every time.
