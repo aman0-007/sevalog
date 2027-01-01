@@ -2,7 +2,7 @@
   "name": "sevalog",
   "version": "1.0.0",
   "private": true,
-  "description": "NGO Management and Volunteer Tracking",
+  "description": "The Humbloo website",
   "engines": {
     "node": ">=20"
   },
@@ -26,7 +26,6 @@
     "eslint": "^10.0.0",
     "globals": "^17.0.0",
     "html2canvas": "1.4.1",
-    "html5-qrcode": "2.3.9",
     "jsdom": "^27.0.0",
     "lucide": "1.96.0",
     "qrcodejs": "1.0.0"

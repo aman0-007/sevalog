@@ -67,12 +67,10 @@ test('the phone menu opens, closes with Escape and after a choice', async ({ pag
     await expect(page.locator('#values')).toBeInViewport();
 });
 
-test('the home page leads to login and signed-in volunteers go to their dashboard', async ({ page }) => {
+test('the home page leads to the app, and no longer to a login', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('#menu a[href="/frontend/login.html"]')).toHaveCount(1);
-    await expect(page.locator('.foot a[href$="SevaLog.apk"]')).toBeVisible();
-    await page.evaluate(() => localStorage.setItem('samithi_user', JSON.stringify({ role: 'volunteer' })));
-    await page.route('**/frontend/volunteer/dashboard.html', (route) => route.fulfill({ body: 'dashboard', contentType: 'text/html' }));
-    await page.goto('/');
-    await expect(page).toHaveURL(/volunteer\/dashboard\.html$/);
+    await expect(page.locator('#join').getByRole('link', { name: 'Get the Android app' })).toHaveAttribute('href', /SevaLog\.apk$/);
+    await expect(page.locator('a[href*="login"], a[href*="admin/"]')).toHaveCount(0);
+    await page.goto('/frontend/volunteer/dashboard.html');
+    await expect(page.locator('#join')).toBeInViewport();
 });

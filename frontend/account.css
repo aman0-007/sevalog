@@ -1,0 +1,16 @@
+/* The two pages that emails link to. They use home.css for everything else. */
+.account { min-height: 100vh; padding: 24px clamp(20px, 5vw, 40px) 60px; display: flex; flex-direction: column; }
+.account .brand { align-self: flex-start; }
+.account main { width: min(430px, 100%); margin: auto; display: grid; gap: 14px; }
+.account h1 { font-size: 40px; line-height: 1.08; margin-bottom: 8px; }
+.account form { display: grid; gap: 8px; margin-top: 14px; }
+.account form[hidden] { display: none; }
+.account label { font-weight: 600; }
+.account input[type=password], .account input[type=text] { width: 100%; height: 56px; padding: 0 16px; margin-bottom: 10px; border: 2px solid transparent; border-radius: 12px; background: var(--mist); color: inherit; font: inherit; }
+.account input:focus-visible { border-color: var(--ink); outline: 0; }
+.account .show { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; }
+.account .show input { width: 20px; height: 20px; accent-color: var(--ink); }
+.account .show input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.account .error { color: #c4251a; }
+.account .button { margin-top: 8px; }
+.account .button:disabled { opacity: .6; }

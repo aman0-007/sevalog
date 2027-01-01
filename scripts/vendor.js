@@ -7,10 +7,9 @@ const ROOT = path.join(__dirname, '..');
 const FILES = {
     'lucide.min.js': 'lucide/dist/umd/lucide.min.js',
     'html2canvas.min.js': 'html2canvas/dist/html2canvas.min.js',
-    'html5-qrcode.min.js': 'html5-qrcode/html5-qrcode.min.js',
     'qrcode.min.js': 'qrcodejs/qrcode.min.js',
 };
-const LICENSES = { lucide: 'ISC', html2canvas: 'MIT', 'html5-qrcode': 'Apache-2.0', qrcodejs: 'MIT' };
+const LICENSES = { lucide: 'ISC', html2canvas: 'MIT', qrcodejs: 'MIT' };
 const source = (name) => path.join(ROOT, 'node_modules', FILES[name]);
 const target = (name) => path.join(ROOT, 'assets/vendor', name);
 

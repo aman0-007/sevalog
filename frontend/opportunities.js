@@ -4,7 +4,7 @@
 // ==========================================
 
 const { esc: escapeHTML } = Utils;
-const REGISTER_URL = 'login.html?redirect=volunteer/my-events.html';
+const APP_URL = '/index.html#join'; // registration is in the app
 
 document.addEventListener('DOMContentLoaded', () => {
     const upcomingGrid = document.getElementById('upcoming-grid');
@@ -60,7 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const registerLink = (ev, style) => (ev.registration_open
-        ? `<a href="${REGISTER_URL}" class="btn btn-primary" style="${style}">${ev.is_full ? 'Join Waitlist' : 'Register'}</a>`
+        ? `<a href="${APP_URL}" class="btn btn-primary" style="${style}">${ev.is_full ? 'Waitlist in the App' : 'Register in the App'}</a>`
         : '');
 
     // Cards open the details; links in them keep working
@@ -217,9 +217,6 @@ document.addEventListener('DOMContentLoaded', () => {
                             </div>
                             <div style="margin-left: auto; display: flex; gap: 8px;">
                                 ${registerLink(ev, 'padding: 10px 20px; font-size: 14px;')}
-                                <a href="join-us.html" class="btn btn-outline" style="padding: 10px 16px; font-size: 14px;">
-                                    Join Humbloo
-                                </a>
                             </div>
                         </div>
                     </div>

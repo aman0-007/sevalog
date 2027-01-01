@@ -1,10 +1,10 @@
 // Offline support. Pages and assets come from the network first and fall back to
 // the last copy. API answers are personal and are never stored.
-const CACHE_NAME = 'sevalog-v22';
+const CACHE_NAME = 'sevalog-v23';
 const OFFLINE_PAGE = '/offline.html';
 const APP_SHELL = [
-    '/index.html', OFFLINE_PAGE, '/frontend/login.html', '/frontend/home.css', '/js/home.js', '/js/start.js', '/assets/home/logo.svg', '/frontend/public-layout.css', '/frontend/login.css',
-    '/frontend/public-main.js', '/js/config.js', '/js/utils.js', '/js/ui.js', '/js/api.js', '/js/auth.js', '/js/pwa.js', '/assets/icon.svg', '/assets/vendor/lucide.min.js',
+    '/index.html', OFFLINE_PAGE, '/frontend/home.css', '/js/home.js', '/js/start.js', '/assets/home/logo.svg', '/frontend/public-layout.css',
+    '/frontend/public-main.js', '/js/config.js', '/js/utils.js', '/js/ui.js', '/js/api.js', '/js/pwa.js', '/assets/icon.svg', '/assets/vendor/lucide.min.js',
 ];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
@@ -37,7 +37,7 @@ self.addEventListener('fetch', (event) => {
 
     // Reset links and page addresses can hold tokens and ids: store pages without them.
     const isPage = request.mode === 'navigate';
-    const hasSecretPath = /\/(reset|forgot)[-_]password/.test(url.pathname);
+    const hasSecretPath = /\/reset[-_]password/.test(url.pathname);
     const key = isPage ? url.origin + url.pathname : request;
 
     event.respondWith((async () => {

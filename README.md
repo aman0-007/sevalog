@@ -1,6 +1,6 @@
-# SevaLog website
+# Humbloo website
 
-Pages for visitors, volunteers and admins of SevaLog. Plain HTML, CSS and JavaScript, served by a small Express
+Pages for visitors. Registration, login and everything after it are in the [app](https://github.com/aman0-007/sevalog_android). Plain HTML, CSS and JavaScript, served by a small Express
 server. The data comes from the API in the `sevalog_backend` repository.
 
 ## Start
@@ -33,27 +33,23 @@ On a static host without `server.js`, change the address in `js/config.js`.
 server.js            starts the server
 server/app.js        which files are public, short URLs, security headers
 index.html, sw.js    start page and offline support
-frontend/            public pages, with frontend/admin/ and frontend/volunteer/
+frontend/            the other pages. reset-password and verify-email are opened from emails
 js/config.js         API address
-js/utils.js          escaping, dates, links, pager: use these in every page
-js/ui.js             actions of buttons and forms (data-click ...), messages and questions
-js/api.js            session and all requests to the API
-js/auth.js           login, registration, password reset, access to protected pages
+js/utils.js          escaping, dates, certificate texts
+js/ui.js             messages in place of the browser's own
+js/api.js            all requests to the API
 js/certificate.js    the certificate picture
-js/admin/            one script per admin page
-js/volunteer/        one script per volunteer page, shared.js for common pieces
 tests/unit/          server, helpers, links between files
 tests/e2e/           every page in a real browser with a simulated API
 ```
 
 Rules that keep the pages safe and correct:
 
-- Text from people or from the API goes through `Utils.esc()` before `innerHTML`, and through `Utils.args()` inside `data-args`.
-- No code inside HTML: the security policy in `server/app.js` allows only script files of this site. Write `data-click="openEvent" data-args="${Utils.args(id)}"` and list the function in `Actions.allow()` (see `js/ui.js`).
-- Ask and inform with `await Dialog.confirm()`, `Dialog.alert()` and `Dialog.toast()`.
+- Text from people or from the API goes through `Utils.esc()` before `innerHTML`.
+- No code inside HTML: the security policy in `server/app.js` allows only script files of this site.
 - Libraries are in `assets/vendor/`. To update one, change its version in `package.json`, then `npm install && npm run vendor`.
-- The login is a cookie that scripts cannot read. The website and the API should share a domain; otherwise set `COOKIE_SAME_SITE=none` on the API.
-- Event dates are parsed with `Utils.parseDate()` or `Utils.eventMoment()`. `new Date('2026-12-25')` can show the day before.
+- Old addresses of the login, member and admin pages lead to the app (`MOVED_TO_APP` in `server/app.js`).
+- Event dates are parsed with `Utils.parseDate()`. `new Date('2026-12-25')` can show the day before.
 - Libraries from other servers have a fixed version and an `integrity` checksum.
 
 ## Tests

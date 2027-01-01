@@ -7,16 +7,13 @@ test('all kinds of page addresses lead to the right file', () => {
     const expected = {
         '/': 'index.html',
         '/index.html': 'index.html',
-        '/frontend/login.html': 'frontend/login.html',
-        '/login': 'frontend/login.html',
+        '/about': 'frontend/about.html',
         '/verify': 'frontend/verify.html',
         '/verify/0f8fad5b-d9cb-469f-a165-70867728950e': 'frontend/verify.html',
-        '/volunteers.html': 'frontend/admin/volunteers.html',
-        '/my-events': 'frontend/volunteer/my-events.html',
         '/reset-password/user-1/abc.def.ghi': 'frontend/reset-password.html',
         '/frontend/reset-password/user-1/abc.def.ghi': 'frontend/reset-password.html',
         '/reset-password/user-1/js/api.js': 'js/api.js',
-        '/reset-password/user-1/login.css': 'frontend/login.css',
+        '/reset-password/user-1/home.css': 'frontend/home.css',
         '/js/api.js': 'js/api.js',
     };
     for (const [url, file] of Object.entries(expected)) assert.equal(resolve(url), file, url);
@@ -61,10 +58,13 @@ test('the running server', async (t) => {
     await t.test('hands the API address to the browser', async () => {
         assert.match((await get(port, '/js/config.js')).body, /"apiBaseUrl":"http:\/\/localhost:5000\/api"/);
     });
-    await t.test('moves short addresses of signed-in pages to their folder', async () => {
-        const res = await get(port, '/events.html?x=1');
-        assert.equal(res.status, 302);
-        assert.equal(res.headers.location, '/frontend/admin/events.html?x=1');
+    await t.test('sends old addresses of the member pages to the app', async () => {
+        for (const path of ['/login', '/frontend/login.html?redirect=x', '/frontend/join-us.html', '/frontend/forgot-password.html', '/frontend/admin/events.html', '/frontend/volunteer/my-events.html']) {
+            const res = await get(port, path);
+            assert.equal(res.status, 302, path);
+            assert.equal(res.headers.location, '/#join');
+        }
+        assert.equal((await get(port, '/administrators')).status, 404);
     });
     await t.test('answers health checks and refuses other methods', async () => {
         assert.equal((await get(port, '/healthz')).status, 200);

@@ -118,6 +118,7 @@ a { color: inherit; }
 .join { text-align: center; }
 .join .wrap { display: flex; flex-direction: column; align-items: center; gap: 22px; }
 .join img { width: 140px; }
+.choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .join h2 { font-size: clamp(42px, 5.8vw, 74px); }
 .small { font-size: 17px; }
 

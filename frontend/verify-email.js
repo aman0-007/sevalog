@@ -10,9 +10,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.history.replaceState(null, '', window.location.pathname);
     try {
         await ApiClient.request('/auth/verify-email', 'POST', { token });
-        show('Your email address is confirmed', 'Thank you! You can now sign up for events.');
+        show('Your email address is confirmed', 'Thank you! Go back to the app. You can now sign up for outings.');
     } catch (error) {
-        show('This did not work', `${error.message} You can request a new link on your dashboard.`);
+        show('This did not work', `${error.message} You can ask for a new link on the home screen of the app.`);
     }
     return undefined;
 });

@@ -7,11 +7,11 @@ const express = require('express');
 const ROOT = path.join(__dirname, '..');
 const PUBLIC_FILES = new Set(['index.html', 'offline.html', 'manifest.json', 'sw.js']);
 const PUBLIC_FOLDERS = ['assets', 'frontend', 'js'];
-// Short URLs such as /login or /volunteers.html are looked up in these folders.
-const SHORT_URL_FOLDERS = ['frontend', 'frontend/admin', 'frontend/volunteer'];
+// The login, the member pages and the admin pages moved to the app. Old bookmarks lead to it.
+const MOVED_TO_APP = /^\/(?:frontend\/)?(?:login|join-us|forgot-password|(?:admin|volunteer)(?:\/.*)?)(?:\.html)?$/;
 const ASSET = /\.(css|js|png|jpe?g|svg|ico|json|woff2?|map)$/i;
 // Pages that carry an id or token in the path, e.g. /reset-password/:userId/:token
-const PAGE_WITH_PATH = /^\/(?:frontend\/)?(reset-password|forgot-password|verify)(?:\.html)?(?:\/.*)?$/;
+const PAGE_WITH_PATH = /^\/(?:frontend\/)?(reset-password|verify)(?:\.html)?(?:\/.*)?$/;
 
 function publicFile(relative) {
     const clean = path.posix.normalize(relative).replace(/^\/+/, '');
@@ -34,14 +34,14 @@ function resolve(urlPath) {
         return null;
     }
     if (p === '/') return 'index.html';
-    for (const folder of ['', ...SHORT_URL_FOLDERS]) {
+    for (const folder of ['', 'frontend']) { // short addresses such as /about
         const found = publicFile(`${folder}${p}`) || publicFile(`${folder}${p}.html`);
         if (found) return found;
     }
     if (ASSET.test(p)) {
         // Relative links on a page with a path resolve to e.g. /reset-password/<id>/js/api.js
-        const [, folder, name] = /\/(?:(js|frontend|admin|volunteer)\/)?([^/]+)$/.exec(p) || [];
-        return (folder && (publicFile(`${folder}/${name}`) || publicFile(`frontend/${folder}/${name}`))) || publicFile(`frontend/${name}`) || publicFile(`js/${name}`);
+        const [, folder, name] = /\/(?:(js|frontend)\/)?([^/]+)$/.exec(p) || [];
+        return (folder && publicFile(`${folder}/${name}`)) || publicFile(`frontend/${name}`) || publicFile(`js/${name}`);
     }
     const page = PAGE_WITH_PATH.exec(p);
     return page ? `frontend/${page[1]}.html` : null;
@@ -80,7 +80,7 @@ function createApp({ apiBaseUrl = '' } = {}) {
         res.set({
             'X-Content-Type-Options': 'nosniff',
             'X-Frame-Options': 'SAMEORIGIN',
-            'Permissions-Policy': 'camera=(self), microphone=(), geolocation=()',
+            'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
             // Reset links hold a secret token: never pass the address on to other sites.
             'Referrer-Policy': 'same-origin',
             'Content-Security-Policy': csp,
@@ -93,11 +93,7 @@ function createApp({ apiBaseUrl = '' } = {}) {
     app.use((req, res, next) => {
         if (req.method !== 'GET' && req.method !== 'HEAD') return res.status(405).set('Allow', 'GET, HEAD').send('Method Not Allowed');
         const file = resolve(req.path);
-        if (!file) return next();
-        // Signed-in pages check their folder in the address, so always show them there.
-        if (/^frontend\/(admin|volunteer)\/.*\.html$/.test(file) && !req.path.startsWith('/frontend/')) {
-            return res.redirect(302, `/${file}${req.url.slice(req.path.length)}`);
-        }
+        if (!file) return MOVED_TO_APP.test(req.path) ? res.redirect(302, '/#join') : next();
         // "no-cache" still allows storing, but checks for a new version every time.
         res.set('Cache-Control', file === 'sw.js' ? 'no-store' : 'no-cache');
         if (file === 'js/config.js' && apiBaseUrl) {

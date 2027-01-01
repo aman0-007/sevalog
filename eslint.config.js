@@ -8,14 +8,14 @@ const rules = {
     'prefer-const': 'error',
     'no-var': 'error',
 };
-const shared = Object.fromEntries(['Utils', 'Actions', 'Dialog', 'ApiClient', 'Certificate', 'VolunteerUI', 'lucide', 'QRCode', 'html2canvas', 'Html5Qrcode', 'Html5QrcodeSupportedFormats'].map((n) => [n, 'readonly']));
+const shared = Object.fromEntries(['Utils', 'Dialog', 'ApiClient', 'Certificate', 'lucide', 'QRCode', 'html2canvas'].map((n) => [n, 'readonly']));
 
 module.exports = [
     { ignores: ['node_modules/', 'test-results/', 'playwright-report/', 'assets/vendor/'] },
     js.configs.recommended,
     {
         files: ['server.js', 'server/**', 'scripts/**', 'tests/**', '*.config.js'],
-        languageOptions: { sourceType: 'commonjs', globals: { ...globals.node, ...globals.browser, Actions: 'readonly' } },
+        languageOptions: { sourceType: 'commonjs', globals: { ...globals.node, ...globals.browser } },
         rules,
     },
     {

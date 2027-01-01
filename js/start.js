@@ -1,5 +1,4 @@
-// Runs first on the start page: long links that the web server answered with index.html,
-// and signed-in users, go to their own page.
+// Runs first on the start page: long links that the web server answered with index.html go to their own page.
 (function() {
     const path = window.location.pathname;
     const href = window.location.href;
@@ -22,11 +21,6 @@
         return;
     }
 
-    if (path.includes('/forgot-password') || path.includes('/forgot_password')) {
-        window.location.replace('/frontend/forgot-password.html' + (window.location.search || ''));
-        return;
-    }
-
     if (path.includes('/verify-email')) {
         window.location.replace('/frontend/verify-email.html' + window.location.hash);
         return;
@@ -37,11 +31,6 @@
         return;
     }
 
-    // Standard logged-in user dashboard redirect
-    try {
-        const user = JSON.parse(localStorage.getItem('samithi_user'));
-        if (user) window.location.replace(user.role === 'admin' ? '/frontend/admin/admin.html' : '/frontend/volunteer/dashboard.html');
-    } catch {
-        localStorage.removeItem('samithi_user');
-    }
+    // Left behind by the earlier website with a login
+    for (const key of ['samithi_user', 'samithi_token', 'theme']) localStorage.removeItem(key);
 })();
