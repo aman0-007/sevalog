@@ -1,6 +1,6 @@
 // Offline support. Pages and assets come from the network first and fall back to
 // the last copy. API answers are personal and are never stored.
-const CACHE_NAME = 'sevalog-v26';
+const CACHE_NAME = 'sevalog-v27';
 const OFFLINE_PAGE = '/offline.html';
 const APP_SHELL = [
     '/index.html', OFFLINE_PAGE, '/frontend/home.css', '/js/home.js', '/js/start.js', '/assets/home/logo.svg', '/frontend/public-layout.css',
