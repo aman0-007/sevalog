@@ -8,7 +8,7 @@ const Certificate = (() => {
         const d = new Date(value);
         return Number.isNaN(d.getTime()) ? '--' : d.toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' });
     };
-    const verifyUrl = (id) => `${window.location.origin}/frontend/verify.html?id=${encodeURIComponent(id)}`;
+    const verifyUrl = (id) => new URL(`verify.html?id=${encodeURIComponent(id)}`, window.location.href).href;
 
     // cert: { id, type, name, eventTitle, hours, issuedAt, description }
     function render(container, cert) {

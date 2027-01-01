@@ -2,16 +2,16 @@
     "name": "Humbloo",
     "short_name": "Humbloo",
     "description": "Students who help, because somebody should.",
-    "start_url": "/index.html",
-    "scope": "/",
+    "start_url": "index.html",
+    "scope": "./",
     "display": "standalone",
     "background_color": "#FFFFFF",
     "theme_color": "#FFC400",
     "orientation": "any",
     "icons": [
-        { "src": "/assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-        { "src": "/assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-        { "src": "/assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-        { "src": "/assets/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+        { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+        { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+        { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+        { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml" }
     ]
 }

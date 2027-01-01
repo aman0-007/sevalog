@@ -1,7 +1,7 @@
 # Humbloo website
 
-Pages for visitors. Registration, login and everything after it are in the [app](https://github.com/aman0-007/sevalog_android), except for one page: organisers log in at `/admin` to see all numbers. Plain HTML, CSS and JavaScript, served by a small Express
-server. The data comes from the API in the `sevalog_backend` repository.
+Pages for visitors. Registration, login and everything after it are in the [app](https://github.com/aman0-007/humbloo_android), except for one page: organisers log in at `/admin` to see all numbers. Plain HTML, CSS and JavaScript, served by a small Express
+server. The data comes from the API in the `humbloo_backend` repository.
 
 ## Start
 
@@ -13,7 +13,7 @@ You need Node.js 20 or newer, or only Docker.
 | Start on http://localhost:3000 | `make dev` |
 | Use another API | `API_BASE_URL=http://localhost:5000/api make dev` |
 | Only the website in Docker | `make docker-up` |
-| Website, API, database and test mailbox in Docker | `make docker-up-web` in `sevalog_backend` (both repositories side by side) |
+| Website, API, database and test mailbox in Docker | `make docker-up-web` in `humbloo_backend` (both repositories side by side) |
 
 `make` lists all commands. Without `make`, use the `npm run` scripts in `package.json`.
 

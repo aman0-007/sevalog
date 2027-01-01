@@ -1,4 +1,4 @@
-// A simulated API with the answer shapes of sevalog_backend. Texts contain HTML
+// A simulated API with the answer shapes of humbloo_backend. Texts contain HTML
 // on purpose: if a page inserts one of them unescaped, window.attacked is set.
 const BASE = 'http://api.test/api';
 const XSS = `It's "x" <img src=x onerror="window.attacked=1">`;

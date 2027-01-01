@@ -1,5 +1,6 @@
 // Service worker registration and the "Install app" button.
-if ('serviceWorker' in navigator) {
+// Only when the site has its own domain: on GitHub Pages it is a folder (/humbloo/) next to other projects.
+if ('serviceWorker' in navigator && new URL(document.currentScript.src).pathname === '/js/pwa.js') {
     window.addEventListener('load', () => {
         // Pages come from the network first, so a new version shows on the next
         // page view. Reloading here would throw away half-filled forms.

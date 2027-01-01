@@ -4,7 +4,7 @@
 // ==========================================
 
 const { esc: escapeHTML } = Utils;
-const APP_URL = '/index.html#join'; // registration is in the app
+const APP_URL = '../index.html#join'; // registration is in the app
 
 document.addEventListener('DOMContentLoaded', () => {
     const upcomingGrid = document.getElementById('upcoming-grid');

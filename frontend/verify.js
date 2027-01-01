@@ -63,7 +63,9 @@ async function runVerification(rawId) {
     if (!cleanId) return;
 
     // Update URL without reloading for easy sharing
-    const newUrl = `/frontend/verify.html?id=${encodeURIComponent(cleanId)}`;
+    const [folder, inFolder] = window.location.pathname.split('/frontend/'); // "/humbloo" on GitHub Pages
+    const root = inFolder === undefined ? '' : folder;
+    const newUrl = `${root}/frontend/verify.html?id=${encodeURIComponent(cleanId)}`;
     window.history.replaceState({ certId: cleanId }, '', newUrl);
 
     const introView = document.getElementById('verify-intro');

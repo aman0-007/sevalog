@@ -42,7 +42,8 @@ function resolve(urlPath) {
     if (ASSET.test(p)) {
         // Relative links on a page with a path resolve to e.g. /reset-password/<id>/js/api.js
         const [, folder, name] = /\/(?:(js|frontend)\/)?([^/]+)$/.exec(p) || [];
-        return (folder && publicFile(`${folder}/${name}`)) || publicFile(`frontend/${name}`) || publicFile(`js/${name}`);
+        const [asset] = /assets\/.+$/.exec(p) || [];
+        return (asset && publicFile(asset)) || (folder && publicFile(`${folder}/${name}`)) || publicFile(`frontend/${name}`) || publicFile(`js/${name}`);
     }
     const page = PAGE_WITH_PATH.exec(p);
     return page ? `frontend/${page[1]}.html` : null;

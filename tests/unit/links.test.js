@@ -33,6 +33,13 @@ for (const page of pages) {
     });
 }
 
+// GitHub Pages serves the site from the folder /humbloo/, where an address that starts with "/" leads nowhere.
+test('public pages work from a folder', () => {
+    for (const page of ['index', 'frontend/about', 'frontend/impact', 'frontend/opportunities', 'frontend/verify', 'frontend/privacy']) {
+        assert.doesNotMatch(fs.readFileSync(path.join(ROOT, `${page}.html`), 'utf8'), /\s(?:href|src)="\//, page);
+    }
+});
+
 // The browser resolves relative links against the long address, so check from there too.
 for (const [file, address] of [['verify', '/verify/some-id'], ['verify', '/frontend/verify/some-id'], ['reset-password', '/reset-password/user-id/token']]) {
     test(`scripts and styles of ${address}`, () => {
