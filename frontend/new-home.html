@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- Same rule as in server/app.js, for web servers that do not send it -->
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'self'">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Humbloo | Because somebody should</title>
+    <meta name="description" content="Students of Vivekanand Education Society, Chembur, going out on Sundays to help with their own hands.">
+    <meta property="og:title" content="Humbloo | Because somebody should">
+    <meta property="og:description" content="Be the change. Bring a friend.">
+    <!-- Remove this line when the page becomes the real home page -->
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" href="../assets/home/logo.svg" type="image/svg+xml">
+    <link rel="preload" href="../assets/fonts/familjen-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="new-home.css">
+</head>
+<body>
+    <a class="skip" href="#main">Skip to the page</a>
+
+    <header class="top" id="top">
+        <div class="wrap">
+            <a class="brand" href="#top" aria-label="Humbloo home"><img src="../assets/home/logo.svg" alt="" width="44" height="43">humbloo</a>
+            <button class="menu-button" id="menu-button" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menu">
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M3 7h16M3 15h16"/></svg>
+            </button>
+            <nav class="menu" id="menu" aria-label="Main">
+                <a href="#work">The work</a>
+                <a href="#values">Our values</a>
+                <a href="#plan">Plan your own</a>
+                <a href="#people">The people</a>
+                <a class="button" href="#join">Come along</a>
+            </nav>
+        </div>
+    </header>
+
+    <main id="main">
+        <section class="promise">
+            <div class="wrap two">
+                <div class="stack">
+                    <h1 class="sentence">
+                        <span class="hidden-text">This Sunday, someone new and I will clean a beach because somebody should.</span>
+                        <span aria-hidden="true">
+                            <span class="row">This Sunday,</span>
+                            <span class="row"><span class="chip who" id="who"><span>someone new</span></span> and I</span>
+                            <span class="row">will <span class="chip what" id="what"><span>clean a beach</span></span></span>
+                            <span class="row">because</span>
+                            <span class="row"><span class="chip why" id="why"><span>somebody should.</span></span></span>
+                        </span>
+                    </h1>
+                    <p class="hidden-text" id="spoken" aria-live="polite"></p>
+                    <div class="controls">
+                        <a class="button" href="#join">Come this Sunday</a>
+                        <button class="button yellow" id="another" type="button">Another idea</button>
+                        <button class="button quiet" id="pause" type="button">Pause</button>
+                    </div>
+                </div>
+                <div class="stage" id="stage" role="img" aria-label="Students doing the work in the sentence">
+                    <img src="../assets/home/scene-clean.svg" alt="" data-scene="clean" class="on" width="320" height="250">
+                    <img src="../assets/home/scene-teach.svg" alt="" data-scene="teach" width="320" height="250">
+                    <img src="../assets/home/scene-plant.svg" alt="" data-scene="plant" width="320" height="250">
+                    <img src="../assets/home/scene-feed.svg" alt="" data-scene="feed" width="320" height="250">
+                    <img src="../assets/home/scene-paint.svg" alt="" data-scene="paint" width="320" height="250">
+                    <img src="../assets/home/scene-dogs.svg" alt="" data-scene="dogs" width="320" height="250">
+                </div>
+            </div>
+        </section>
+
+        <section class="together">
+            <div class="wrap">
+                <h2>Be the change. Bring a friend.</h2>
+                <p class="lead">Humbloo is students of VES going out and helping, with our own hands, in our own city.</p>
+                <button class="button" id="bring" type="button">Bring a friend</button>
+                <p class="count" id="count" aria-live="polite">Two of you. Already better.</p>
+            </div>
+            <svg class="beach" viewBox="0 0 1440 470" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Students cleaning a beach. Each friend you add clears more of the litter."><circle cx="1210" cy="92" r="58" fill="#ffc400"/><path d="M0 268H1440V340H0Z" fill="#3a5bff"/><path d="M0 300Q60 286 120 300T240 300T360 300T480 300T600 300T720 300T840 300T960 300T1080 300T1200 300T1320 300T1440 300V340H0Z" fill="#6f88ff"/><path d="M0 332Q360 306 720 324T1440 318V470H0Z" fill="#ffe08a"/><g transform="translate(1130 386) scale(1.1)"><path d="M-26 0Q-36 -30 -12 -50H12Q36 -30 26 0Z" fill="#101010"/><path d="M-16 -60L-11 -49H11L16 -60Q0 -53 -16 -60Z" fill="#101010"/><path d="M-12 -49H12" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/></g><g transform="translate(345 380) scale(0.95)"><path d="M-26 0Q-36 -30 -12 -50H12Q36 -30 26 0Z" fill="#101010"/><path d="M-16 -60L-11 -49H11L16 -60Q0 -53 -16 -60Z" fill="#101010"/><path d="M-12 -49H12" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/></g>
+<g><path d="M686 354V369h5" stroke="#101010" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M714 354V369h5" stroke="#101010" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M670 302Q652 313 646 336" stroke="#ff4b3e" stroke-width="11.9" stroke-linecap="round" fill="none"/><path d="M730 302Q750 312 756 332" stroke="#ff4b3e" stroke-width="11.9" stroke-linecap="round" fill="none"/><path d="M665.0 358V265.0A35.0 35.0 0 0 1 735.0 265.0V358Z" fill="#ff4b3e"/><circle cx="693.5" cy="266.4" r="3.9" fill="#101010"/><circle cx="714.5" cy="266.4" r="3.9" fill="#101010"/><path d="M692.8 280.4Q704.0 295.8 715.2 280.4" stroke="#101010" stroke-width="3.9" stroke-linecap="round" fill="none"/></g>
+<g class="friend" data-friend="1"><g><path d="M800 366V381h-5" stroke="#101010" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M824 366V381h-5" stroke="#101010" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M786 326Q770 337 764 358" stroke="#ffb3d1" stroke-width="10.5" stroke-linecap="round" fill="none"/><path d="M838 326Q859 336 866 354" stroke="#ffb3d1" stroke-width="10.5" stroke-linecap="round" fill="none"/><path d="M781.0 370V301.0A31.0 31.0 0 0 1 843.0 301.0V370Z" fill="#ffb3d1"/><circle cx="798.7" cy="302.2" r="3.4" fill="#101010"/><circle cx="817.3" cy="302.2" r="3.4" fill="#101010"/><path d="M798.1 314.6Q808.0 328.3 817.9 314.6" stroke="#101010" stroke-width="3.4" stroke-linecap="round" fill="none"/></g></g>
+<g class="friend" data-friend="2"><g><path d="M573 354V369h5" stroke="#101010" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M603 354V369h5" stroke="#101010" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M556 309Q538 319 532 335" stroke="#ffc400" stroke-width="12.6" stroke-linecap="round" fill="none"/><path d="M620 309Q640 320 646 343" stroke="#ffc400" stroke-width="12.6" stroke-linecap="round" fill="none"/><path d="M551.0 358V283.0A37.0 37.0 0 0 1 625.0 283.0V358Z" fill="#ffc400"/><circle cx="580.9" cy="284.5" r="4.1" fill="#101010"/><circle cx="603.1" cy="284.5" r="4.1" fill="#101010"/><path d="M580.2 299.3Q592.0 315.6 603.8 299.3" stroke="#101010" stroke-width="4.1" stroke-linecap="round" fill="none"/></g></g>
+<g class="friend" data-friend="3"><g><path d="M910 366V381h-5" stroke="#101010" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M938 366V381h-5" stroke="#101010" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M895 311Q876 313 869 285" stroke="#00a86b" stroke-width="11.6" stroke-linecap="round" fill="none"/><path d="M953 311Q971 322 977 345" stroke="#00a86b" stroke-width="11.6" stroke-linecap="round" fill="none"/><path d="M890.0 370V270.0A34.0 34.0 0 0 1 958.0 270.0V370Z" fill="#00a86b"/><circle cx="908.8" cy="271.4" r="3.7" fill="#101010"/><circle cx="929.2" cy="271.4" r="3.7" fill="#101010"/><path d="M908.1 285.0Q919.0 299.9 929.9 285.0" stroke="#101010" stroke-width="3.7" stroke-linecap="round" fill="none"/></g></g>
+<g class="friend" data-friend="4"><g><path d="M458 354V369h5" stroke="#101010" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M482 354V369h5" stroke="#101010" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M445 317Q428 327 423 347" stroke="#ffffff" stroke-width="10.2" stroke-linecap="round" fill="none"/><path d="M495 317Q514 319 521 295" stroke="#ffffff" stroke-width="10.2" stroke-linecap="round" fill="none"/><path d="M440.0 358V294.0A30.0 30.0 0 0 1 500.0 294.0V358Z" fill="#ffffff"/><circle cx="466.0" cy="295.2" r="3.3" fill="#101010"/><circle cx="484.0" cy="295.2" r="3.3" fill="#101010"/><path d="M465.4 307.2Q475.0 320.4 484.6 307.2" stroke="#101010" stroke-width="3.3" stroke-linecap="round" fill="none"/></g></g>
+<g class="friend" data-friend="5"><g><path d="M1030 366V381h-5" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M1058 366V381h-5" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M1013 323Q995 334 989 357" stroke="#3a5bff" stroke-width="12.2" stroke-linecap="round" fill="none"/><path d="M1075 323Q1093 325 1099 293" stroke="#3a5bff" stroke-width="12.2" stroke-linecap="round" fill="none"/><path d="M1008.0 370V300.0A36.0 36.0 0 0 1 1080.0 300.0V370Z" fill="#3a5bff"/><circle cx="1028.2" cy="301.4" r="4.0" fill="#ffffff"/><circle cx="1049.8" cy="301.4" r="4.0" fill="#ffffff"/><path d="M1027.5 315.8Q1039.0 331.7 1050.5 315.8" stroke="#ffffff" stroke-width="4.0" stroke-linecap="round" fill="none"/></g></g>
+<g class="litter" data-litter="1"><g transform="translate(760 394) rotate(78)"><path d="M-7 0V-24L-3 -31V-39H3V-31L7 -24V0Z" fill="#3a5bff"/></g><g transform="translate(640 402) rotate(-16)"><path d="M-9 0L-12 -24H12L9 0Z" fill="#ffffff"/></g><path d="M830 406Q828 390 840 388L837 379L848 388L860 380L859 390Q874 394 870 406Z" fill="#ff4b3e"/></g>
+<g class="litter" data-litter="2"><g transform="translate(540 396) rotate(14)"><path d="M-9 0L-12 -24H12L9 0Z" fill="#ff4b3e"/></g><g transform="translate(900 418) rotate(-70)"><path d="M-7 0V-24L-3 -31V-39H3V-31L7 -24V0Z" fill="#00a86b"/></g><path d="M680 424Q678 408 690 406L687 397L698 406L710 398L709 408Q724 412 720 424Z" fill="#ffffff"/></g>
+<g class="litter" data-litter="3"><g transform="translate(470 416) rotate(20)"><path d="M-7 0V-24L-3 -31V-39H3V-31L7 -24V0Z" fill="#3a5bff"/></g><g transform="translate(990 402) rotate(100)"><path d="M-9 0L-12 -24H12L9 0Z" fill="#ffffff"/></g></g>
+<g class="litter" data-litter="4"><path d="M1070 412Q1068 396 1080 394L1077 385L1088 394L1100 386L1099 396Q1114 400 1110 412Z" fill="#3a5bff"/><g transform="translate(380 402) rotate(-30)"><path d="M-9 0L-12 -24H12L9 0Z" fill="#ff4b3e"/></g></g>
+<g class="litter" data-litter="5"><g transform="translate(1180 408) rotate(75)"><path d="M-7 0V-24L-3 -31V-39H3V-31L7 -24V0Z" fill="#ffffff"/></g><path d="M270 416Q268 400 280 398L277 389L288 398L300 390L299 400Q314 404 310 416Z" fill="#ffffff"/><g transform="translate(780 430) rotate(10)"><path d="M-9 0L-12 -24H12L9 0Z" fill="#3a5bff"/></g></g>
+</svg>
+        </section>
+
+        <section class="band" id="work">
+            <div class="wrap">
+                <div class="two intro">
+                    <h2>Get your hands dirty. That’s the idea.</h2>
+                    <p>No long speeches. We go where help is needed and we work there, next to the people who live there.</p>
+                </div>
+                <ul class="cards">
+                    <li style="background: var(--yellow)">
+                        <img src="../assets/home/card-clean.svg" alt="" width="320" height="172" loading="lazy">
+                        <h3>Clean it</h3>
+                        <p>A beach, a lane, a station wall. You see the difference the same morning.</p>
+                    </li>
+                    <li style="background: var(--pink)">
+                        <img src="../assets/home/card-teach.svg" alt="" width="320" height="172" loading="lazy">
+                        <h3>Teach it</h3>
+                        <p>An hour of reading or maths with a child who wants to learn.</p>
+                    </li>
+                    <li style="background: var(--mint)">
+                        <img src="../assets/home/card-feed.svg" alt="" width="320" height="172" loading="lazy">
+                        <h3>Serve it</h3>
+                        <p>Cook together, carry it out, and serve people with respect.</p>
+                    </li>
+                    <li style="background: var(--sky)">
+                        <img src="../assets/home/card-plant.svg" alt="" width="320" height="172" loading="lazy">
+                        <h3>Grow it</h3>
+                        <p>Dig, plant, water. Then come back and check on your tree.</p>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="band values dark" id="values">
+            <div class="wrap">
+                <h2>Five old values, practised on a Sunday morning</h2>
+                <ul>
+                    <li>
+                        <img src="../assets/home/value-truth.svg" alt="" width="160" height="180" loading="lazy">
+                        <h3>Truth</h3>
+                        <span class="old">Sathya</span>
+                        <p>You said you would come. So you come.</p>
+                    </li>
+                    <li>
+                        <img src="../assets/home/value-right-action.svg" alt="" width="160" height="180" loading="lazy">
+                        <h3>Right action</h3>
+                        <span class="old">Dharma</span>
+                        <p>Nobody asked you to. You do it anyway.</p>
+                    </li>
+                    <li>
+                        <img src="../assets/home/value-peace.svg" alt="" width="160" height="180" loading="lazy">
+                        <h3>Peace</h3>
+                        <span class="old">Shanti</span>
+                        <p>It rains, the van is late. You smile and carry on.</p>
+                    </li>
+                    <li>
+                        <img src="../assets/home/value-love.svg" alt="" width="160" height="180" loading="lazy">
+                        <h3>Love</h3>
+                        <span class="old">Prema</span>
+                        <p>You serve a stranger the way you would serve your family.</p>
+                    </li>
+                    <li>
+                        <img src="../assets/home/value-non-violence.svg" alt="" width="160" height="180" loading="lazy">
+                        <h3>Non-violence</h3>
+                        <span class="old">Ahimsa</span>
+                        <p>No harsh word, no harm to people, animals or places.</p>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="band plan" id="plan">
+            <div class="wrap two">
+                <img src="../assets/home/plan.svg" alt="Students planning their own day of service on a board" width="520" height="380" loading="lazy">
+                <div>
+                    <h2>Don’t wait for us. Plan one yourself.</h2>
+                    <ol>
+                        <li><h3>Spot something</h3><p>A dirty corner, a lonely old-age home, a school short of readers.</p></li>
+                        <li><h3>Gather a team</h3><p>Ask your class. Ask the quiet one too. Share out the jobs.</p></li>
+                        <li><h3>Go and do it</h3><p>You lead, you fix what goes wrong, you finish it together.</p></li>
+                    </ol>
+                </div>
+            </div>
+        </section>
+
+        <section class="band people" id="people">
+            <div class="wrap two">
+                <div class="stack">
+                    <h2>Come alone. Go home with a gang.</h2>
+                    <p>You will meet people from other courses and other colleges. Carrying a heavy sack together is a quick way to make friends.</p>
+                    <p>And that feeling on the way back, tired, muddy and happy? You have to come and find out.</p>
+                </div>
+                <img src="../assets/home/friends.svg" alt="Five new friends standing arm in arm after the work is done" width="560" height="210" loading="lazy">
+            </div>
+        </section>
+
+        <section class="band join" id="join">
+            <div class="wrap">
+                <img src="../assets/home/logo.svg" alt="" width="140" height="137" loading="lazy">
+                <h2>Somebody should. Why not you?</h2>
+                <a class="button" href="opportunities.html">See what’s coming up</a>
+                <p class="small">Your hours are noted, and there is a certificate if you need one.</p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="foot dark">
+        <div class="wrap">
+            <a class="brand" href="#top" aria-label="Humbloo, back to the top"><img src="../assets/home/logo.svg" alt="" width="40" height="39">humbloo</a>
+            <nav aria-label="Footer">
+                <a href="#work">The work</a>
+                <a href="#plan">Plan your own</a>
+                <a href="opportunities.html">Coming up</a>
+                <a href="privacy.html">Privacy</a>
+            </nav>
+            <p>Students of Vivekanand Education Society, Chembur</p>
+        </div>
+    </footer>
+
+    <script src="../js/new-home.js"></script>
+</body>
+</html>
