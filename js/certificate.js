@@ -69,7 +69,7 @@ const Certificate = (() => {
             });
             const link = document.createElement('a');
             link.href = canvas.toDataURL('image/png');
-            link.download = `SevaLog_Certificate_${id.slice(0, 8).toUpperCase()}.png`;
+            link.download = `Humbloo_Certificate_${id.slice(0, 8).toUpperCase()}.png`;
             link.click();
         } catch (error) {
             console.error('Certificate image failed:', error);

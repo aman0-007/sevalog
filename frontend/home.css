@@ -1,4 +1,4 @@
-/* New home page. Everything it needs is here: it does not use public-layout.css. */
+/* Home page. Everything it needs is here: it does not use public-layout.css. */
 @font-face {
     font-family: 'Familjen Grotesk';
     src: url('../assets/fonts/familjen-grotesk-latin-wght-normal.woff2') format('woff2');
@@ -134,16 +134,19 @@ a { color: inherit; }
     .values li:nth-child(4) { grid-column: 2 / span 2; }
 }
 
-@media (max-width: 820px) {
-    body { font-size: 18px; }
-    .two, .promise .two { grid-template-columns: minmax(0, 1fr); }
-    .intro { gap: 18px; }
-    .sentence { font-size: clamp(25px, 8.3vw, 60px); }
+@media (max-width: 1060px) {
     .top .wrap { min-height: 80px; flex-wrap: wrap; }
     .menu-button { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin-left: auto; border: 0; border-radius: 10px; background: var(--ink); color: #fff; cursor: pointer; }
     .menu { display: none; width: 100%; flex-direction: column; align-items: stretch; gap: 0; padding-bottom: 20px; font-size: 21px; }
     .menu.open { display: flex; }
     .menu a:not(.button) { padding: 13px 0; border-top: 2px solid var(--ink); }
+}
+
+@media (max-width: 820px) {
+    body { font-size: 18px; }
+    .two, .promise .two { grid-template-columns: minmax(0, 1fr); }
+    .intro { gap: 18px; }
+    .sentence { font-size: clamp(25px, 8.3vw, 60px); }
 }
 
 @media (max-width: 560px) {

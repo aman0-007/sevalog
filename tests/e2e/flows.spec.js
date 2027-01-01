@@ -231,7 +231,7 @@ test.describe('accounts', () => {
 
 test('injected markup cannot run code', async ({ page }) => {
     await mockApi(page);
-    await page.goto('/index.html');
+    await page.goto('/frontend/about.html');
     await page.evaluate(() => {
         const box = document.createElement('div');
         box.innerHTML = '<img src="/missing.png" onerror="window.attacked = 1"><button id="x" data-click="eval" data-args="[&quot;window.attacked = 2&quot;]">x</button>';

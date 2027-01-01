@@ -52,7 +52,7 @@ jobs:
         run: API_BASE_URL=http://localhost:5000/api docker compose up --build -d --wait
       - name: Smoke test
         run: |
-          curl -fsS http://localhost:3000/ | grep -q SevaLog
+          curl -fsS http://localhost:3000/ | grep -q Humbloo
           curl -fsS http://localhost:3000/js/config.js | grep -q 'localhost:5000'
           test "$(curl -s -o /dev/null -w '%{http_code}' --path-as-is http://localhost:3000/../package.json)" = 404
           test "$(docker compose exec -T web id -u)" != "0"

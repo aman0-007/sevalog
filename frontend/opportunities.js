@@ -218,7 +218,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <div style="margin-left: auto; display: flex; gap: 8px;">
                                 ${registerLink(ev, 'padding: 10px 20px; font-size: 14px;')}
                                 <a href="join-us.html" class="btn btn-outline" style="padding: 10px 16px; font-size: 14px;">
-                                    Join SevaLog
+                                    Join Humbloo
                                 </a>
                             </div>
                         </div>

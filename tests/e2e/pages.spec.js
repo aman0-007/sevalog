@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 const { mockApi } = require('./mock-api');
 
 const PAGES = {
-    guest: ['index', 'offline', ...['about', 'opportunities', 'impact', 'join-us', 'login', 'forgot-password', 'reset-password', 'verify', 'verify-email', 'privacy', 'new-home', '404', 'admin/login'].map((p) => `frontend/${p}`)],
+    guest: ['index', 'offline', ...['about', 'opportunities', 'impact', 'join-us', 'login', 'forgot-password', 'reset-password', 'verify', 'verify-email', 'privacy', '404', 'admin/login'].map((p) => `frontend/${p}`)],
     volunteer: ['dashboard', 'my-events', 'volunteer-tasks', 'community', 'documents'].map((p) => `frontend/volunteer/${p}`),
     admin: ['admin', 'events', 'volunteers', 'admin-tasks'].map((p) => `frontend/admin/${p}`),
 };
