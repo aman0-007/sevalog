@@ -87,4 +87,4 @@ async function mockApi(target) {
     return state;
 }
 
-module.exports = { mockApi, ID };
+module.exports = { mockApi, statistics, ID };

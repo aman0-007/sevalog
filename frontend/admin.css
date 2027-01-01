@@ -1,8 +1,8 @@
-/* The numbers for organisers. Calm on purpose: one colour for all charts, so that only the lengths speak. */
+/* The numbers for organisers. The colours of the charts are in charts.js. */
 [hidden] { display: none !important; }
 .account input[type=email] { width: 100%; height: 56px; padding: 0 16px; margin-bottom: 10px; border: 2px solid transparent; border-radius: 12px; background: var(--mist); color: inherit; font: inherit; }
 
-.numbers { --chart: #3d5afe; --soft: #5c5e57; --line: #dcddd6; max-width: 1240px; margin: 0 auto; padding: 24px clamp(18px, 4vw, 40px) 80px; font-size: 17px; }
+.numbers { --soft: #5c5e57; --line: #dcddd6; max-width: 1240px; margin: 0 auto; padding: 24px clamp(18px, 4vw, 40px) 80px; font-size: 17px; }
 .numbers-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 36px; }
 .numbers-top div { display: flex; gap: 10px; }
 .numbers .button { min-height: 46px; padding: 0 20px; font-size: 17px; }
@@ -24,7 +24,11 @@
 .tiles .detail { order: 3; color: var(--soft); font-size: 15px; line-height: 1.35; margin-top: 4px; }
 .tiles .hero { grid-column: span 2; background: var(--sky); padding: 24px 26px; }
 .tiles .hero .value { font-size: clamp(52px, 7vw, 84px); line-height: 1; }
-.tiles .hero .detail { color: var(--ink); }
+.tiles :is(.hero, .mint, .sky, .pink, .yellow) .detail { color: var(--ink); }
+.tiles .mint { background: var(--mint); }
+.tiles .sky { background: var(--sky); }
+.tiles .pink { background: var(--pink); }
+.tiles .yellow { background: var(--yellow); }
 .small-tiles { margin: 0 0 14px; }
 .small-tiles .value { font-size: 32px; }
 
@@ -37,29 +41,107 @@
 .grid { columns: 2; column-gap: 14px; margin-bottom: -14px; }
 .grid .card { break-inside: avoid; margin-bottom: 14px; }
 
-/* One bar for each group */
-.bars { display: grid; gap: 13px; }
-.bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 14px; font-size: 16px; line-height: 1.3; }
-.bars .name { overflow-wrap: anywhere; }
-.bars .amount { font-weight: 600; font-variant-numeric: tabular-nums; }
-.bars .amount span { font-weight: 400; color: var(--soft); }
-.bars .track { grid-column: 1 / -1; height: 10px; }
-.bars .bar { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--chart); transition: width .4s ease; }
-.bars .bar.none { min-width: 0; }
+/* Charts. White lines keep neighbours apart, for people who see the colours differently, too. */
+.amount { font-weight: 600; font-variant-numeric: tabular-nums; }
+.amount span { font-weight: 400; color: var(--soft); }
+.name { overflow-wrap: anywhere; }
+.on-dark { color: #fff; }
 
-/* One column for each month */
-.columns { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; }
+.legend { display: grid; gap: 10px; align-content: center; min-width: 0; font-size: 16px; line-height: 1.3; }
+.legend li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: baseline; }
+.swatch { width: 14px; height: 14px; border-radius: 5px; transform: translateY(2px); }
+.with-legend { display: grid; gap: 20px; }
+.with-ring { grid-template-columns: minmax(0, 210px) minmax(0, 1fr); gap: 28px; align-items: center; }
+.with-legend :is(li, circle, .strip span, .blocks div) { transition: opacity .15s; }
+.with-legend .dim { opacity: .3; }
+
+.ring { position: relative; }
+.ring svg { display: block; width: 100%; animation: turn .6s ease-out; }
+.ring circle { fill: none; stroke-width: 20; }
+.ring p { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 15px; line-height: 1.2; color: var(--soft); pointer-events: none; }
+.ring strong { font-size: 32px; line-height: 1.1; letter-spacing: -.03em; color: var(--ink); }
+
+.strip { display: flex; gap: 3px; height: 64px; border-radius: 14px; overflow: hidden; animation: open .6s ease-out; }
+.strip span { flex: 1 1 0; min-width: 18px; display: grid; place-items: center; overflow: hidden; font-weight: 700; font-size: 18px; }
+
+.blocks { position: relative; height: 250px; border-radius: 14px; overflow: hidden; margin: -1.5px; }
+.blocks div { position: absolute; padding: 12px 14px; overflow: hidden; border: 1.5px solid #fff; background: var(--color); background-clip: padding-box; border-radius: 8px; line-height: 1.2; font-size: 15px; animation: pop .45s ease-out backwards; }
+.blocks b { display: block; font-size: 24px; letter-spacing: -.02em; }
+.blocks .small { padding: 8px; }
+.blocks .small b { font-size: 16px; }
+.blocks .small span { display: none; }
+
+.bubbles { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 16px 18px; }
+.bubbles li { display: flex; flex-direction: column; align-items: center; gap: 7px; max-width: 112px; text-align: center; font-size: 15px; line-height: 1.25; }
+.bubbles span { overflow-wrap: anywhere; }
+.bubbles b { display: grid; place-items: center; border-radius: 50%; font-size: 20px; line-height: 1; animation: pop .45s ease-out backwards; }
+
+.bars { display: grid; gap: 14px; }
+.bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; font-size: 16px; line-height: 1.3; }
+.bars .track { grid-column: 1 / -1; height: 14px; border-radius: 7px; background: var(--mist); }
+.bars .bar { display: block; position: relative; height: 100%; min-width: 14px; border-radius: 7px; background: var(--color); transform-origin: left; animation: wide .6s ease-out; }
+.bars .bar.none { min-width: 0; }
+.dots .track { background: none; padding-right: 9px; }
+.dots .bar { height: 4px; top: 5px; }
+.dots .bar:not(.none)::after { content: ''; position: absolute; right: -9px; top: -7px; width: 18px; height: 18px; border-radius: 50%; background: var(--color); }
+
+.podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end; text-align: center; font-size: 16px; line-height: 1.25; }
+.podium li { display: flex; flex-direction: column; }
+.podium li:nth-child(1) { order: 2; }
+.podium li:nth-child(2) { order: 1; }
+.podium li:nth-child(3) { order: 3; }
+.podium .name { font-weight: 600; }
+.podium .amount { font-size: 15px; }
+.podium .step { margin-top: 9px; padding-top: 8px; border-radius: 14px 14px 0 0; font-size: 26px; font-weight: 700; line-height: 1; transform-origin: bottom; animation: tall .6s ease-out; }
+.others { border-top: 2px solid var(--ink); font-size: 16px; line-height: 1.3; }
+.others li { display: grid; grid-template-columns: 1.4em minmax(0, 1fr) auto; gap: 8px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.others li:last-child { border: 0; padding-bottom: 0; }
+.others .place { font-weight: 700; }
+
+.gauges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 16px; margin: 0 0 14px; text-align: center; }
+.gauge { display: flex; flex-direction: column; align-items: center; }
+.gauge dd { margin: 0; }
+.gauge .dial { order: -1; position: relative; width: min(150px, 100%); margin-bottom: 12px; }
+.gauge svg { display: block; }
+.gauge circle { fill: none; stroke-width: 14; animation: fill .8s ease-out; }
+.gauge .rest { stroke: var(--mist); animation: none; }
+.gauge strong { position: absolute; inset: 0; display: grid; place-items: center; font-size: 30px; letter-spacing: -.03em; }
+.gauge dt { font-weight: 600; line-height: 1.25; }
+.gauge .detail { margin-top: 4px; color: var(--soft); font-size: 15px; line-height: 1.35; }
+
+.heat { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.heat li { display: flex; flex-direction: column; justify-content: space-between; min-height: 84px; padding: 12px; border-radius: 14px; background: color-mix(in srgb, #ff4b3e var(--heat), var(--mist)); font-size: 16px; line-height: 1.1; }
+.heat b { font-size: 24px; letter-spacing: -.02em; }
+
+/* Months and ages */
+.columns { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; padding-top: 16px; }
 .columns .scale { position: relative; width: max-content; min-width: 2ch; height: 240px; font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
 .columns .scale span { display: block; height: 0; line-height: 0; text-align: right; position: absolute; right: 0; }
 .columns .scale .widest { position: static; visibility: hidden; }
-.columns .plot { position: relative; height: 240px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.columns :is(.plot, .names) { display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); }
+.columns .plot { position: relative; height: 240px; }
 .columns .line { position: absolute; left: 0; right: 0; height: 1px; background: var(--line); pointer-events: none; }
-.columns .month { position: relative; display: flex; align-items: flex-end; justify-content: center; padding: 0 1px; }
-.columns .month i { display: block; width: min(24px, 100%); border-radius: 4px 4px 0 0; background: var(--chart); transition: height .4s ease; }
+.columns svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; animation: fade .6s ease-out; }
+.columns polygon { fill: var(--color); opacity: .18; }
+.columns polyline { fill: none; stroke: var(--color); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.columns .month { position: relative; display: flex; align-items: flex-end; justify-content: center; padding: 0 2px; }
+.columns .month i { display: block; width: min(38px, 100%); border-radius: 8px 8px 0 0; background: var(--color); transform-origin: bottom; animation: tall .6s ease-out; }
 .columns .month:hover i, .columns .month:focus-visible i { background: var(--ink); }
-.columns .month b { position: absolute; left: 50%; transform: translate(-50%, -4px); font-size: 14px; font-weight: 600; line-height: 1; }
-.columns .names { grid-column: 2; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); margin-top: 8px; text-align: center; font-size: 14px; color: var(--soft); }
+.columns .month b { position: absolute; left: 50%; transform: translate(-50%, -6px); font-size: 14px; font-weight: 700; line-height: 1; }
+.area .month i { position: relative; width: 0; background: none !important; }
+.area .month i::after { content: ''; box-sizing: border-box; position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--color); border: 2px solid #fff; }
+.area .month:is(:hover, :focus-visible) i::after { background: var(--ink); transform: scale(1.35); }
+.area .month b { transform: translate(-50%, -14px); }
+.columns .names { grid-column: 2; margin-top: 10px; text-align: center; font-size: 14px; line-height: 1.2; color: var(--soft); }
 .columns .empty { position: absolute; inset: 90px 0 auto; text-align: center; color: var(--soft); }
+
+@keyframes wide { from { transform: scaleX(0); } }
+@keyframes tall { from { transform: scaleY(0); } }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes turn { from { transform: rotate(-50deg); opacity: 0; } }
+@keyframes open { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes fill { from { stroke-dasharray: 0 100; } }
 
 .numbers details { margin-top: 18px; }
 .numbers summary { min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
@@ -75,17 +157,26 @@
 @media (max-width: 900px) {
     .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .grid { columns: 1; }
+    .gauges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
     .tiles { gap: 10px; }
     .tiles div { padding: 16px; }
     .tiles .value { font-size: 32px; }
     .card { padding: 18px 16px; }
-    .columns .names span:nth-child(even) { visibility: hidden; }
+    #months .names span:nth-child(even) { visibility: hidden; }
+    .columns .names { font-size: 12px; }
+    .with-ring { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .blocks div { padding: 9px; font-size: 13px; }
+    .ring { width: 200px; margin: 0 auto; }
+    .gauge .dial { width: 112px; }
+    .gauge strong { font-size: 24px; }
+    .heat { gap: 6px; }
+    .heat li { padding: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .bars .bar, .columns .month i { transition: none; }
+    .numbers * { animation: none !important; transition: none !important; }
 }
 @media (forced-colors: active) {
-    .bars .bar, .columns .month i { background: CanvasText; forced-color-adjust: none; }
+    .numbers :is(.ring, .gauge, .strip, .blocks, .bubbles b, .bars .track, .swatch, .step, .heat li, .plot) { forced-color-adjust: none; }
 }

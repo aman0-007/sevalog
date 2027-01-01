@@ -1,22 +1,25 @@
 // The numbers for organisers. Names of people, colleges and outings are set as text, never as HTML.
 document.addEventListener('DOMContentLoaded', () => {
     const byId = (id) => document.getElementById(id);
-    const make = (tag, props = {}, ...children) => {
-        const element = Object.assign(document.createElement(tag), props);
-        element.append(...children);
-        return element;
-    };
-    const number = (value) => value.toLocaleString('en-IN', { maximumFractionDigits: 1 });
+    const { COLORS, SERIES, make, number } = Charts;
     const count = (value, one, many) => `${number(value)} ${value === 1 ? one : many}`;
     const share = (part, whole) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : '0%');
     const monthDate = (month) => new Date(Number(month.slice(0, 4)), Number(month.slice(5)) - 1, 1);
 
     const MONTHS = [
-        { key: 'hours', label: 'Hours', unit: 'hours' },
-        { key: 'active_volunteers', label: 'People who helped', unit: 'people' },
-        { key: 'new_volunteers', label: 'New volunteers', unit: 'new volunteers' },
-        { key: 'outings', label: 'Outings', unit: 'outings' },
+        { key: 'hours', label: 'Hours', unit: 'hours', type: 'area', color: COLORS.blue },
+        { key: 'active_volunteers', label: 'People who helped', unit: 'people', type: 'area', color: COLORS.green },
+        { key: 'new_volunteers', label: 'New volunteers', unit: 'new volunteers', type: 'columns', color: COLORS.red },
+        { key: 'outings', label: 'Outings', unit: 'outings', type: 'columns', color: COLORS.yellow },
     ];
+    const GENDER_COLORS = { Female: COLORS.yellow, Male: COLORS.blue, Other: COLORS.green, 'Not given': COLORS.grey };
+    const WORK_COLORS = {
+        'Teaching & Mentorship': COLORS.blue, 'Wall Painting': COLORS.yellow, 'Core & Planning': COLORS.red, 'Tech & Development': COLORS.green,
+        'Media & Photography': COLORS.pink, 'Content & Design': COLORS.mint, Other: COLORS.sky,
+    };
+    // The same as the friends in the app
+    const RANK_COLORS = [COLORS.blue, COLORS.red, COLORS.green, COLORS.pink, COLORS.yellow, COLORS.blue, COLORS.red];
+    const BUBBLE_COLORS = [COLORS.yellow, COLORS.blue, COLORS.pink, COLORS.green, COLORS.red, COLORS.sky, COLORS.mint];
     const GROUPS = [
         { key: 'volunteers', label: 'People', withShare: true },
         { key: 'hours', label: 'Hours', withShare: true },
@@ -39,24 +42,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function tiles(id, list) {
-        byId(id).replaceChildren(...list.map(({ value, label, detail, hero }) => make('div', { className: hero ? 'hero' : '' },
+        byId(id).replaceChildren(...list.map(({ value, label, detail, look = '' }) => make('div', { className: look },
             make('dt', { textContent: label }),
             make('dd', { className: 'value', textContent: typeof value === 'number' ? number(value) : value }),
             ...(detail ? [make('dd', { className: 'detail', textContent: detail })] : []))));
     }
 
-    /** rows: { name, value, note }. The longest bar is the largest value. */
-    function bars(title, rows, empty = 'Nothing yet.') {
-        const largest = Math.max(0, ...rows.map((r) => r.value));
-        const list = rows.map(({ name, value, note }) => {
-            const amount = make('span', { className: 'amount', textContent: number(value) });
-            if (note) amount.append(make('span', { textContent: ` · ${note}` }));
-            const bar = make('span', { className: value > 0 ? 'bar' : 'bar none' });
-            bar.style.width = `${largest > 0 ? (value / largest) * 100 : 0}%`;
-            return make('li', {}, make('span', { className: 'name', textContent: name }), amount, make('span', { className: 'track', ariaHidden: 'true' }, bar));
-        });
+    /** A chart in its box, or a sentence when there is nothing to draw. rows: { name, value, note, color } */
+    function card(title, rows, draw, empty = 'Nothing yet.') {
         return make('div', { className: 'card' }, make('h3', { textContent: title }),
-            largest > 0 ? make('ul', { className: 'bars' }, ...list) : make('p', { className: 'soft', textContent: empty }));
+            Charts.largestOf(rows) > 0 ? draw(rows) : make('p', { className: 'soft', textContent: empty }));
     }
 
     function switcher(id, options, current, onChange) {
@@ -71,66 +66,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }));
     }
 
-    /* Columns for the months */
-    function topOfScale(largest) {
-        if (largest <= 4) return 4;
-        const size = 10 ** Math.floor(Math.log10(largest));
-        return [1, 2, 4, 6, 8, 10].map((n) => n * size).find((n) => n >= largest && n % 4 === 0) || Math.ceil(largest / 4) * 4;
-    }
-
-    function hideTip() {
-        byId('tip').hidden = true;
-    }
-    function showTip(column, month) {
-        const tip = byId('tip');
-        const name = monthDate(month.month).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
-        tip.replaceChildren(make('strong', { textContent: `${number(month[monthMeasure.key])} ${monthMeasure.unit}` }), name);
-        tip.hidden = false;
-        const box = column.getBoundingClientRect();
-        const bar = column.querySelector('i').getBoundingClientRect();
-        const left = box.left + box.width / 2 - tip.offsetWidth / 2;
-        tip.style.left = `${window.scrollX + Math.max(8, Math.min(left, document.documentElement.clientWidth - tip.offsetWidth - 8))}px`;
-        tip.style.top = `${window.scrollY + bar.top - tip.offsetHeight - 24}px`;
-    }
-
     function drawMonths() {
-        hideTip();
+        Charts.hideTip();
         const { key, unit } = monthMeasure;
-        const values = data.months.map((m) => m[key]);
-        const largest = Math.max(...values);
-        const top = topOfScale(largest);
-        const ticks = [0, 1, 2, 3, 4].map((n) => (top / 4) * n);
-        const place = (value) => `${100 - (value / top) * 100}%`;
-
-        const scale = make('div', { className: 'scale', ariaHidden: 'true' }, make('span', { className: 'widest', textContent: number(top) }),
-            ...ticks.map((tick) => {
-                const label = make('span', { textContent: number(tick) });
-                label.style.top = place(tick);
-                return label;
-            }));
-        const columns = data.months.map((month, i) => {
-            const bar = make('i');
-            bar.style.height = `${(values[i] / top) * 100}%`;
-            const column = make('div', { className: 'month', tabIndex: 0, role: 'img' }, bar);
-            column.setAttribute('aria-label', `${monthDate(month.month).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}: ${number(values[i])} ${unit}`);
-            // Only the best month carries its number. The others show it when pointed at, and in the table.
-            if (values[i] > 0 && values.indexOf(largest) === i) {
-                const label = make('b', { textContent: number(values[i]), ariaHidden: 'true' });
-                label.style.bottom = `${(values[i] / top) * 100}%`;
-                column.append(label);
-            }
-            for (const event of ['pointerenter', 'focus']) column.addEventListener(event, () => showTip(column, month));
-            for (const event of ['pointerleave', 'blur']) column.addEventListener(event, hideTip);
-            return column;
-        });
-        const lines = ticks.map((tick) => {
-            const line = make('span', { className: 'line' });
-            line.style.top = place(tick);
-            return line;
-        });
-        byId('months').replaceChildren(scale,
-            make('div', { className: 'plot' }, ...lines, ...columns, ...(largest > 0 ? [] : [make('p', { className: 'empty', textContent: 'Nothing in these months.' })])),
-            make('div', { className: 'names', ariaHidden: 'true' }, ...data.months.map((m) => make('span', { textContent: monthDate(m.month).toLocaleDateString('en-IN', { month: 'short' }) }))));
+        byId('months').replaceChildren(Charts.plot(data.months.map((month, i) => ({
+            value: month[key],
+            name: monthDate(month.month).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) + (i === data.months.length - 1 ? ', so far' : ''),
+            short: monthDate(month.month).toLocaleDateString('en-IN', { month: 'short' }),
+            text: `${number(month[key])} ${unit}`,
+        })), monthMeasure));
     }
 
     function drawMonthsTable() {
@@ -142,15 +86,29 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function drawGroups() {
+        Charts.hideTip();
         const { key, withShare } = groupMeasure;
         const whole = { volunteers: data.people.volunteers, hours: data.genders.reduce((sum, g) => sum + g.hours, 0) }[key];
-        const rows = (list, sort) => {
-            const made = list.map((g) => ({ name: g.name, value: g[key], note: withShare ? share(g[key], whole) : count(g.volunteers, 'person', 'people') }));
-            return sort ? made.sort((a, b) => b.value - a.value) : made;
-        };
+        const rows = (list, colorOf) => list.map((g, i) => ({
+            name: g.name, value: g[key], color: colorOf(g, i), note: withShare ? share(g[key], whole) : count(g.volunteers, 'person', 'people'),
+        }));
+        const sorted = (list) => list.toSorted((a, b) => b.value - a.value);
+        // Averages are not parts of a whole, so they are bars next to each other
+        const parts = (list) => (withShare ? Charts.ring(list, key === 'hours' ? 'hours' : 'volunteers') : Charts.bars(list));
+
+        // The four largest cities, and everybody else
+        const cities = rows(data.cities, (_, i) => SERIES[i] ?? COLORS.grey);
+        const largest = cities.slice(0, 4);
+        const rest = withShare ? Math.max(0, whole - largest.reduce((sum, c) => sum + c.value, 0)) : 0;
+        if (rest > 0.05) largest.push({ name: 'Other or not given', value: rest, color: COLORS.grey, note: share(rest, whole) });
+
         byId('groups').replaceChildren(
-            bars('Women and men', rows(data.genders)), bars('Age', rows(data.age_groups)),
-            bars('Colleges', rows(data.colleges, true)), bars('Cities', rows(data.cities, true)));
+            card('Women and men', rows(data.genders, (g) => GENDER_COLORS[g.name]), parts),
+            card('Age', rows(data.age_groups, () => COLORS.green), (list) => Charts.plot(list.map((a) => ({
+                name: a.name, short: a.name, value: a.value, text: `${number(a.value)} ${withShare ? groupMeasure.label.toLowerCase() : 'hours'}, ${a.note}`,
+            })), { type: 'columns', color: COLORS.green })),
+            card('Colleges', sorted(rows(data.colleges, () => COLORS.red)), (list) => Charts.bars(list)),
+            card('Cities', withShare ? largest : sorted(cities), parts));
     }
 
     function draw() {
@@ -158,14 +116,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const [women, men] = data.genders;
         byId('updated').textContent = `As of ${new Date(data.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}`;
         tiles('main-numbers', [
-            { hero: true, value: hours.total, label: 'hours of seva', detail: `Outings and tasks, ${number(hours.average_per_activity)} hours each on average` },
-            { value: people.volunteers, label: 'Volunteers', detail: `${number(people.new_this_month)} new this month` },
-            { value: people.active_volunteers, label: 'Active volunteers', detail: `${people.active_percent}% of all` },
+            { look: 'hero', value: hours.total, label: 'hours of seva', detail: 'All outings and tasks together' },
+            { value: people.volunteers, label: 'Volunteers', detail: `${number(people.new_this_month)} new this month`, look: 'mint' },
+            { value: people.active_volunteers, label: 'Active volunteers', detail: `${people.active_percent}% of all`, look: 'yellow' },
             { value: women.volunteers, label: 'Women', detail: `${share(women.volunteers, people.volunteers)}, ${number(women.hours)} hours` },
             { value: men.volunteers, label: 'Men', detail: `${share(men.volunteers, people.volunteers)}, ${number(men.hours)} hours` },
             { value: hours.average_per_volunteer, label: 'Average hours', detail: 'Of all volunteers' },
             { value: hours.average_per_active_volunteer, label: 'Average hours if active', detail: `Half of them have ${number(hours.median_per_active_volunteer)} or more` },
-            { value: people.returning_volunteers, label: 'Came again', detail: `${people.returning_percent}% of the active ones` },
+            { value: hours.average_per_activity, label: 'Hours each time', detail: 'Average of an outing or task' },
             { value: people.reached_60_hours, label: 'Reached 60 hours' },
             { value: people.unconfirmed_email, label: 'Email not confirmed' },
             { value: people.deactivated, label: 'Switched off', detail: 'Not counted in the others' },
@@ -178,32 +136,34 @@ document.addEventListener('DOMContentLoaded', () => {
         drawGroups();
 
         tiles('work-numbers', [
-            { value: outings.completed, label: 'Outings done', detail: `${number(outings.average_people)} people on average` },
-            { value: `${outings.attendance_percent}%`, label: 'Came as promised', detail: `${number(outings.present)} came, ${number(outings.absent)} did not` },
-            { value: `${outings.filled_percent}%`, label: 'Places filled', detail: `${number(outings.people_needed)} people were needed` },
-            { value: tasks.completed, label: 'Tasks done', detail: `${number(tasks.hours)} hours` },
+            { value: outings.completed, label: 'Outings done', look: 'mint' },
+            { value: outings.average_people, label: 'People at an outing', detail: 'On average', look: 'sky' },
+            { value: tasks.completed, label: 'Tasks done', look: 'pink' },
+            { value: tasks.hours, label: 'Hours from tasks', look: 'yellow' },
         ]);
+        byId('rates').replaceChildren(...Charts.gauges([
+            { percent: outings.attendance_percent, label: 'Came as promised', detail: `${number(outings.present)} came, ${number(outings.absent)} did not`, color: COLORS.green },
+            { percent: outings.filled_percent, label: 'Places filled', detail: `${number(outings.people_needed)} people were needed`, color: COLORS.yellow },
+            { percent: people.returning_percent, label: 'Came again', detail: `${number(people.returning_volunteers)} of ${number(people.active_volunteers)} active volunteers`, color: COLORS.blue },
+            { percent: tasks.completed_percent, label: 'Tasks finished', detail: `${number(tasks.completed)} of ${number(tasks.total)}`, color: COLORS.red },
+        ]));
         byId('work').replaceChildren(
-            bars('Hours by kind of work', data.categories.map((c) => ({ name: c.name, value: c.hours, note: count(c.outings, 'outing', 'outings') }))),
-            bars('Outings with the most hours', data.top_outings.map((o) => ({ name: o.title, value: o.hours, note: count(o.volunteers, 'person', 'people') }))),
-            bars('All outings', [['Done', outings.completed], ['Coming up', outings.upcoming], ['To close', outings.to_close], ['Drafts', outings.drafts], ['Cancelled', outings.cancelled]]
-                .map(([name, value]) => ({ name, value }))),
-            bars('All tasks', [['Done', tasks.completed], ['Open', tasks.open], ['To check', tasks.to_check], ['Cancelled', tasks.cancelled]]
-                .map(([name, value]) => ({ name, value, note: name === 'Open' && tasks.late ? `${number(tasks.late)} late` : '' }))));
+            card('Hours by kind of work', data.categories.map((c) => ({ name: c.name, value: c.hours, note: count(c.outings, 'outing', 'outings'), color: WORK_COLORS[c.name] ?? COLORS.grey })), Charts.blocks),
+            card('All tasks', [['Done', tasks.completed, COLORS.green], ['Open', tasks.open, COLORS.blue], ['To check', tasks.to_check, COLORS.yellow], ['Cancelled', tasks.cancelled, COLORS.red]]
+                .map(([name, value, color]) => ({ name, value, color, note: name === 'Open' && tasks.late ? `${number(tasks.late)} late` : '' })), Charts.strip),
+            card('All outings', [['Done', outings.completed, COLORS.green], ['Coming up', outings.upcoming, COLORS.blue], ['To close', outings.to_close, COLORS.yellow], ['Drafts', outings.drafts, COLORS.grey], ['Cancelled', outings.cancelled, COLORS.red]]
+                .map(([name, value, color]) => ({ name, value, color })), Charts.strip),
+            card('Outings with the most hours', data.top_outings.map((o) => ({ name: o.title, value: o.hours, note: count(o.volunteers, 'person', 'people'), color: COLORS.blue })), (rows) => Charts.bars(rows, { dots: true })));
 
-        tiles('thanks-numbers', [
-            { value: certificates.total, label: 'Certificates' },
-            { value: certificates.for_outings, label: 'For outings' },
-            { value: certificates.for_tasks, label: 'For tasks' },
-            { value: certificates.for_60_hours, label: 'For 60 hours' },
-        ]);
         byId('thanks').replaceChildren(
-            bars('Ranks', data.ranks.map((r) => ({ name: r.name, value: r.volunteers, note: `from ${number(r.min_hours)} h` }))),
-            bars('Badges', data.badges.filter((b) => b.volunteers > 0).map((b) => ({ name: b.name, value: b.volunteers })), 'Nobody has a badge yet.'));
+            card('Ranks', data.ranks.map((r, i) => ({ name: r.name, value: r.volunteers, note: `from ${number(r.min_hours)} h`, color: RANK_COLORS[i % RANK_COLORS.length] })), (rows) => Charts.bars(rows)),
+            card('Certificates', [['For outings', certificates.for_outings, COLORS.blue], ['For tasks', certificates.for_tasks, COLORS.red], ['For 60 hours', certificates.for_60_hours, COLORS.yellow]]
+                .map(([name, value, color]) => ({ name, value, color })), (rows) => Charts.ring(rows, 'certificates')),
+            card('Badges', data.badges.filter((b) => b.volunteers > 0).map((b) => ({ name: b.name, value: b.volunteers, color: COLORS.red })), (rows) => Charts.bars(rows, { dots: true }), 'Nobody has a badge yet.'));
         byId('more').replaceChildren(
-            bars('Most hours', data.top_volunteers.map((v) => ({ name: v.name, value: v.hours, note: count(v.activities, 'activity', 'activities') }))),
-            bars('What people like to do', data.interests.map((i) => ({ name: i.name, value: i.volunteers })), 'Nobody has chosen anything yet.'),
-            bars('Blood groups', data.blood_groups.map((b) => ({ name: b.name, value: b.volunteers })), 'Nobody has entered one yet.'));
+            card('Most hours', data.top_volunteers.map((v) => ({ name: v.name, value: v.hours, note: count(v.activities, 'activity', 'activities') })), Charts.podium),
+            card('Blood groups', data.blood_groups.map((b) => ({ name: b.name, value: b.volunteers })), Charts.bloodGroups, 'Nobody has entered one yet.'),
+            card('What people like to do', data.interests.map((x, i) => ({ name: x.name, value: x.volunteers, color: BUBBLE_COLORS[i % BUBBLE_COLORS.length] })), Charts.bubbles, 'Nobody has chosen anything yet.'));
     }
 
     async function load() {

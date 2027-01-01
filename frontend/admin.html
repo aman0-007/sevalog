@@ -60,7 +60,7 @@
                     <div id="month-measure" class="switch" role="group" aria-label="What to show for each month"></div>
                 </div>
                 <div class="card">
-                    <div id="months" class="columns"></div>
+                    <div id="months"></div>
                     <details>
                         <summary>See it as a table</summary>
                         <div class="scroll"><table id="months-table"></table></div>
@@ -79,12 +79,12 @@
             <section aria-labelledby="work-title">
                 <h2 id="work-title">What we did</h2>
                 <dl id="work-numbers" class="tiles small-tiles"></dl>
+                <dl id="rates" class="card gauges"></dl>
                 <div id="work" class="grid"></div>
             </section>
 
             <section aria-labelledby="thanks-title">
                 <h2 id="thanks-title">Ranks, badges and certificates</h2>
-                <dl id="thanks-numbers" class="tiles small-tiles"></dl>
                 <div id="thanks" class="grid"></div>
             </section>
 
@@ -99,6 +99,7 @@
 
     <script src="/js/config.js"></script>
     <script src="/js/api.js"></script>
+    <script src="/frontend/charts.js"></script>
     <script src="/frontend/admin.js"></script>
     <script src="/js/pwa.js"></script>
 </body>

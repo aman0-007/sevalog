@@ -1,6 +1,6 @@
 // The numbers for organisers: login, charts, and what happens when something fails.
 const { test, expect } = require('@playwright/test');
-const { mockApi } = require('./mock-api');
+const { mockApi, statistics } = require('./mock-api');
 
 const LOGGED_OUT = { status: 401, code: 'TOKEN_MISSING', message: 'Access denied.' };
 const tile = (page, label) => page.locator('#main-numbers > div').filter({ has: page.getByText(label, { exact: true }) }).locator('.value');
@@ -52,6 +52,50 @@ test('the charts can be changed, and every month says its number', async ({ page
     await expect(women).toContainText('22 · 55%');
     await page.getByRole('button', { name: 'Average hours' }).click();
     await expect(women).toContainText('36.4 · 22 people');
+});
+
+test('each kind of number has its own chart, in the colours of Humbloo', async ({ page }) => {
+    const api = await mockApi(page);
+    await page.goto('/admin');
+    await expect(page.locator('#months .area polyline')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Outings', exact: true }).click();
+    await expect(page.locator('#months .columns:not(.area)')).toHaveCount(1);
+    await expect(page.locator('#months polyline')).toHaveCount(0);
+
+    // A ring for parts of a whole, bars for averages
+    const genders = page.locator('#groups .card').filter({ hasText: 'Women and men' });
+    await expect(genders.locator('.ring')).toContainText('40volunteers');
+    await expect(genders.locator('circle')).toHaveCount(4);
+    await genders.locator('li').first().hover();
+    await expect(genders.locator('.dim')).toHaveCount(6);
+    await page.getByRole('button', { name: 'Average hours' }).click();
+    await expect(genders.locator('.ring')).toHaveCount(0);
+    await expect(genders.locator('.bar')).toHaveCount(4);
+
+    // People without a city are not left out
+    await page.getByRole('button', { name: 'People', exact: true }).click();
+    await expect(page.locator('#groups li').filter({ hasText: 'Other or not given' })).toContainText('2 · 5%');
+
+    await expect(page.locator('#rates .gauge')).toHaveText([/80%/, /80%/, /40%/, /50%/]);
+    await expect(page.locator('#work .blocks')).toContainText('500Wall Painting');
+    await expect(page.locator('#work .strip')).toHaveCount(2);
+    await expect(page.locator('#more .podium')).toContainText('72 · 19 activities');
+    await expect(page.locator('#more .bubbles li')).toHaveCount(1);
+    await expect(page.locator('#more .heat li')).toHaveCount(8);
+    await expect(page.locator('#more .heat')).toContainText('O+12');
+    expect(api.errors).toEqual([]);
+});
+
+test('without any numbers there is a sentence instead of an empty chart', async ({ page }) => {
+    const api = await mockApi(page);
+    const empty = JSON.parse(JSON.stringify(statistics), (key, value) => (typeof value === 'number' ? 0 : value));
+    for (const key of ['colleges', 'cities', 'categories', 'badges', 'interests', 'blood_groups', 'top_outings', 'top_volunteers']) empty[key] = [];
+    api.overrides['GET /admin/statistics'] = { data: empty };
+    await page.goto('/admin');
+    await expect(page.getByText('Nothing in these months.')).toBeVisible();
+    await expect(page.getByText('Nothing yet.')).toHaveCount(11);
+    await expect(page.locator('#page')).not.toContainText(/NaN|Infinity|undefined/);
+    expect(api.errors).toEqual([]);
 });
 
 test('volunteers, and a server that is down, get a clear message', async ({ page }) => {

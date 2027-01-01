@@ -33,7 +33,7 @@ On a static host without `server.js`, change the address in `js/config.js`.
 server.js            starts the server
 server/app.js        which files are public, short URLs, security headers
 index.html, sw.js    start page and offline support
-frontend/            the other pages. reset-password and verify-email are opened from emails, admin has the numbers for organisers
+frontend/            the other pages. reset-password and verify-email are opened from emails, admin has the numbers for organisers (its charts are in charts.js)
 js/config.js         API address
 js/utils.js          escaping, dates, certificate texts
 js/ui.js             messages in place of the browser's own
